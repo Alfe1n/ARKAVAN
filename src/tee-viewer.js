@@ -1,5 +1,5 @@
 import {
-  AmbientLight, Box3, DirectionalLight, HemisphereLight, MathUtils, Mesh,
+  AmbientLight, Box3, Group, DirectionalLight, HemisphereLight, MathUtils, Mesh,
   VSMShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   Spherical, Vector3, WebGLRenderer
 } from 'three';
@@ -30,7 +30,7 @@ function releaseScene(scene) {
 }
 
 const MODEL_FILES = Object.freeze({tee:'assets/core-tee.glb',hoodie:'assets/district-hoodie.glb'});
-export async function mountGarment(host, { signal, hex, onContextLost, model='tee', autoRotate=true }) {
+export async function mountGarment(host, { signal, hex, onContextLost, model='tee', autoRotate=true, fitting=null }) {
   if (!MODEL_FILES[model]) throw new Error('Unknown garment model');
   const response = await fetch(new URL(MODEL_FILES[model], import.meta.url), { signal });
   if (!response.ok) throw new Error('Model unavailable');
@@ -41,6 +41,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, model='te
   const webglCanvas = document.createElement('canvas');
   let context;
   try { context = webglCanvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'low-power'}); } catch {}
+  if (!context && fitting) throw new Error('Try-On requires WebGL2');
   if (!context) return mountSoftwareGarment(host,data,{signal,hex,autoRotate});
   const { scene: garment } = await new GLTFLoader().parseAsync(data, '');
   if (signal.aborted) {
@@ -106,11 +107,38 @@ export async function mountGarment(host, { signal, hex, onContextLost, model='te
     controls.maxPolarAngle = Math.PI * 0.77;
     controls.autoRotateSpeed = 0.9;
 
+    let updateFit;
     const bounds = new Box3().setFromObject(garment);
     const size = bounds.getSize(new Vector3());
     const scale = 2 / size.y;
-    garment.scale.multiplyScalar(scale);
-    garment.position.sub(bounds.getCenter(new Vector3()).multiplyScalar(scale));
+    if (fitting) {
+      const [{ createMannequin }, { bindTee }] = await Promise.all([import('./mannequin.js'), import('./tee-fit.js')]);
+      signal.throwIfAborted();
+      const body = await createMannequin(signal);
+      const physicalScene = new Group();
+      scene.add(physicalScene);
+      physicalScene.add(body.mesh, garment);
+      signal.throwIfAborted();
+      physicalScene.position.y = -0.95;
+      body.mesh.castShadow = true;
+      const fitGarment = bindTee(garment, body.mesh);
+      let previousProfile, previousSize;
+      updateFit = (profile, size) => {
+        const sameBody = previousProfile && Object.keys(profile).every(key => profile[key] === previousProfile[key]);
+        if (sameBody && previousSize === size) return;
+        if (!sameBody) body.update(profile);
+        previousProfile = profile;
+        previousSize = size;
+        fitGarment(profile, size);
+        renderer.shadowMap.needsUpdate = true;
+        invalidate();
+      };
+      updateFit(fitting.profile, fitting.size);
+      canvas.setAttribute('aria-label', 'Mannequin memakai Core Oversized Tee. Gunakan panah untuk memutar dan plus atau minus untuk zoom.');
+    } else {
+      garment.scale.multiplyScalar(scale);
+      garment.position.sub(bounds.getCenter(new Vector3()).multiplyScalar(scale));
+    }
     const cotton = new Set();
     garment.traverse(mesh => {
       if (!mesh.isMesh) return;
@@ -140,7 +168,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, model='te
     scene.add(rim);
     const floor = new Mesh(new PlaneGeometry(32, 32), new ShadowMaterial({ opacity: 0.11 }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -1.04;
+    floor.position.y = fitting ? -0.951 : -1.04;
     floor.receiveShadow = true;
     scene.add(floor);
 
@@ -155,8 +183,8 @@ export async function mountGarment(host, { signal, hex, onContextLost, model='te
       const zoomRatio = controls.getDistance() / fitDistance;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      const halfExtent = Math.max(1, size.x * scale / (2 * camera.aspect));
-      fitDistance = 1.16 * halfExtent / Math.tan(MathUtils.degToRad(camera.fov / 2)) + size.z * scale / 2;
+      const halfExtent = fitting ? Math.max(1.03, 0.53 / camera.aspect) : Math.max(1, size.x * scale / (2 * camera.aspect));
+      fitDistance = (fitting ? 1.06 : 1.16) * halfExtent / Math.tan(MathUtils.degToRad(camera.fov / 2)) + size.z * scale / 2;
       controls.minDistance = fitDistance * 0.45;
       controls.maxDistance = fitDistance * 1.8;
       camera.position.setLength(fitDistance * MathUtils.clamp(zoomRatio, 0.45, 1.8));
@@ -198,13 +226,13 @@ export async function mountGarment(host, { signal, hex, onContextLost, model='te
       const positions={front:[0,.07,1],side:[1,.07,0],back:[0,.07,-1],angle:[.68,.09,1]};
       if (!positions[view]) return;
       controls.autoRotate=false;
-      camera.position.fromArray(positions[view]).normalize().multiplyScalar(controls.getDistance());
+      camera.position.fromArray(positions[view]).normalize().multiplyScalar(fitting ? fitDistance : controls.getDistance());
       controls.target.set(0,0,0);
       controls.update(0);
       invalidate();
     }
     return {
-      setColor, zoom, reset, setView, rotating: () => controls.autoRotate,
+      setColor, zoom, reset, setView, updateFit, rotating: () => controls.autoRotate,
       toggleRotation() { controls.autoRotate = !controls.autoRotate; previous = 0; invalidate(); }
     };
   } catch (error) {

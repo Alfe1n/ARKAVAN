@@ -7,4 +7,4 @@
 - Preserve remote work. Fetch and inspect remote changes before pushing. Avoid force pushes and never commit credentials, tokens, node_modules, or personal body measurements.
 - Report the pushed commit and any specific authentication or network blocker honestly.
 - Keep GitHub progress delivery aligned with the existing Sites publishing workflow when publication is within the authorized task.
-- The Virtual Fitting Room is currently in architecture planning. Wait for the user's approval of that plan before implementing fitting features.
+- Core Tee Virtual Try-On is approved. Keep measurement inputs local to the browser and verify garment fit visually on changes.

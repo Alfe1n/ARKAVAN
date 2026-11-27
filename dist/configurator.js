@@ -16,8 +16,37 @@
   const press = (selector, key, value) => all(selector).forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset[key] === value)));
 
+  let profile = estimateProfile(175, 65);
+  let recommendation = recommendTee(profile.chest, 'Relaxed');
+  let fitFrame = 0;
+  function refreshFit() {
+    const inputs = ['height','weight','chest','waist','shoulder'].map(key => $('fit-' + key));
+    const invalid = inputs.find(input => !input.validity.valid);
+    $('fit-apply').disabled = Boolean(invalid);
+    if (invalid) {
+      $('fit-result').textContent = 'Periksa pengukuran';
+      $('fit-explanation').textContent = invalid.parentElement.firstChild.textContent + ' · masukkan angka ' + invalid.min + '–' + invalid.max + '.';
+      return;
+    }
+    profile = estimateProfile(...inputs.map(input => input.value === '' ? undefined : input.valueAsNumber));
+    recommendation = recommendTee(profile.chest, $('fit-preference').value);
+    const {best, alternative, outside} = recommendation;
+    $('fit-result').textContent = (outside ? 'Pilihan terdekat · ' : 'Rekomendasi · ') + best.size;
+    $('fit-explanation').textContent = (inputs[2].value ? 'Dada terukur ' : 'Estimasi dada ') + Math.round(profile.chest) +
+      ' cm. Ruang dada ' + Math.round(best.ease) + ' cm. Alternatif ' + alternative.size + ' (' + Math.round(alternative.ease) + ' cm).' +
+      (outside ? ' Target fit di luar rentang chart.' : '') + ' Preview ukuran ' + (state.size || best.size) + '.';
+    $('fit-apply').textContent = 'Terapkan ukuran ' + best.size;
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => session?.updateFit?.(profile, state.size || recommendation.best.size));
+  }
+  $('fit-panel').addEventListener('input', refreshFit);
   function renderConfiguration() {
     const item = p();
+    const supported = state.group === 'tee';
+    find('[data-studio-mode="tryon"]').disabled = !supported;
+    find('[data-studio-mode="tryon"]').title = supported ? '' : 'Virtual Try-On tersedia untuk Core Tee';
+    $('fit-panel').hidden = state.mode !== 'tryon';
+    refreshFit();
     $('config-product-name').textContent = item.name;
     $('config-model-name').textContent = item.name.toUpperCase();
     $('config-price').textContent = rupiah(item.price);
@@ -46,7 +75,7 @@
 
   function setVisualState(status, message) {
     $('config-visual').dataset.state = status;
-    press('[data-studio-mode]', 'studioMode', status === 'ready' || status === 'loading' ? '3d' : 'photo');
+    press('[data-studio-mode]', 'studioMode', status === 'ready' || status === 'loading' ? state.mode : 'photo');
     $('config-status').textContent = message;
     all('[data-studio-view], [data-studio-camera]').forEach(btn => btn.disabled = status !== 'ready');
   }
@@ -59,9 +88,12 @@
     press('[data-studio-view]', 'studioView', state.view);
     find('[data-studio-camera="rotate"]').setAttribute('aria-pressed', String(!!session?.rotating()));
   }
-  async function load3D() {
+  async function load3D(mode = '3d') {
     started = true;
-    state.mode = '3d';
+    if (mode !== state.mode) stop();
+    state.mode = mode;
+    $('fit-panel').hidden = mode !== 'tryon';
+    refreshFit();
     if (request) return;
     const active = new AbortController();
     request = active;
@@ -70,6 +102,10 @@
     function fallback() {
       if (request !== active) return;
       stop();
+      if (mode === 'tryon') {
+        setVisualState('error', 'Virtual Try-On belum tersedia di perangkat ini. Gunakan Foto atau Live 3D.');
+        return;
+      }
       setVisualState('error', '3D tidak tersedia di perangkat ini. Foto tetap dapat digunakan. Pilih Live 3D untuk mencoba lagi.');
     }
     try {
@@ -78,12 +114,14 @@
       const loaded = await mountGarment($('config-stage'), {
         signal: active.signal,
         model: state.group,
+        fitting: mode === 'tryon' ? {profile, size:state.size || recommendation.best.size} : null,
         hex: p().hex,
         autoRotate: false,
         onContextLost: fallback
       });
       if (active.signal.aborted) return;
       session = loaded;
+      if (mode === 'tryon') refreshFit();
       session.setColor(p().hex);
       setVisualState('ready', (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°');
       updateCameraState();
@@ -96,6 +134,7 @@
   function photoMode() {
     started = true;
     state.mode = 'photo';
+    $('fit-panel').hidden = true;
     stop();
     setVisualState('photo', 'Mode foto katalog. Pilih Live 3D untuk kembali.');
   }
@@ -105,15 +144,16 @@
     if (!nextGroup) return;
     const changedModel = nextGroup !== state.group;
     if (changedModel) stop();
+    if (nextGroup !== 'tee' && state.mode === 'tryon') state.mode = '3d';
     state.group = nextGroup;
     state.id = id;
     if (!keepSize || !p().sizes.includes(state.size)) state.size = null;
     renderConfiguration();
-    if (state.mode === '3d' && started) {
+    if (state.mode !== 'photo' && started) {
       if (session && !changedModel) {
         session.setColor(p().hex);
         $('config-status').textContent = (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°';
-      } else if (changedModel || !request) load3D();
+      } else if (changedModel || !request) load3D(state.mode);
     }
   }
   function camera(action) {
@@ -147,8 +187,15 @@
       find('[data-studio-color="' + state.id + '"]').focus({preventScroll:true});
       return;
     }
-    if (d.studioSize) {
-      state.size = d.studioSize;
+    if (button.id === 'fit-reset') {
+      for (const input of $('fit-panel').querySelectorAll('input')) input.value = input.defaultValue;
+      $('fit-preference').value = 'Relaxed';
+      refreshFit();
+      return;
+    }
+    if (d.studioSize || button.id === 'fit-apply') {
+      state.size = d.studioSize || recommendation.best.size;
+      refreshFit();
       press('[data-studio-size]', 'studioSize', state.size);
       renderQuantity();
       return;
@@ -159,7 +206,7 @@
       return;
     }
     if (d.studioMode) {
-      if (d.studioMode === 'photo') photoMode(); else load3D();
+      if (d.studioMode === 'photo') photoMode(); else load3D(d.studioMode);
       return;
     }
     if (d.studioView && session) {

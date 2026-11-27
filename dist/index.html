@@ -6,6 +6,7 @@
 <meta name="description" content="ARKAVAN — koleksi streetwear kontemporer, dirancang untuk setiap hari. Temukan tee, outerwear, pants, dan aksesori.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
+<script defer src="fit-profile.js"></script>
 <script defer src="app.js"></script>
 <script defer src="configurator.js"></script>
 </head>
@@ -49,7 +50,7 @@
   <div class="config-shell">
     <div class="config-visual" id="config-visual" data-state="photo">
       <div class="config-visual-header"><div class="model-caption"><span class="model-dot"></span><span id="config-model-name">CORE OVERSIZED TEE</span><span class="model-meta"> / 360°</span></div>
-        <div class="config-mode" role="group" aria-label="Mode tampilan studio"><button type="button" data-studio-mode="photo" aria-pressed="true">Foto</button><button type="button" data-studio-mode="3d" aria-pressed="false">Live 3D</button></div>
+        <div class="config-mode" role="group" aria-label="Mode tampilan studio"><button type="button" data-studio-mode="photo" aria-pressed="true">Foto</button><button type="button" data-studio-mode="3d" aria-pressed="false">Live 3D</button><button type="button" data-studio-mode="tryon" aria-pressed="false">Virtual Try-On</button></div>
       </div>
       <div class="config-canvas-wrap"><img id="config-photo" src="assets/tee-black.webp" alt="Core Oversized Tee — Washed Black"><div id="config-stage" class="config-stage"></div><div class="config-grid-bg" aria-hidden="true"></div></div>
       <p id="config-status" class="config-status" role="status">Pilih Live 3D untuk memuat model interaktif.</p>
@@ -70,6 +71,22 @@
       <div class="config-panel-top"><p class="config-kicker">CUSTOMIZE YOUR ESSENTIALS</p><h3 id="config-product-name">Core Oversized Tee</h3><p id="config-price" class="config-price">Rp249.000</p></div>
       <fieldset class="config-group"><legend>Produk</legend><div class="config-models" id="config-models"></div></fieldset>
       <fieldset class="config-group"><legend>Warna <span id="config-color-name" class="config-label-meta">Washed Black</span></legend><div id="config-colors" class="config-colors"></div></fieldset>
+      <section class="fit-panel" id="fit-panel" hidden aria-labelledby="fit-title">
+        <div class="fit-heading"><h4 id="fit-title">Ukuran tubuh</h4><button type="button" class="text-btn" id="fit-reset">Reset</button></div>
+        <div class="fit-fields">
+          <label>Tinggi (cm)<input type="number" id="fit-height" min="145" max="205" value="175" required></label>
+          <label>Berat (kg)<input type="number" id="fit-weight" min="40" max="115" value="65" required></label>
+        </div>
+        <details><summary>Tambahkan hasil pengukuran</summary><div class="fit-fields">
+          <label>Dada (cm)<input type="number" id="fit-chest" min="75" max="125" step="0.5"></label>
+          <label>Pinggang (cm)<input type="number" id="fit-waist" min="60" max="120" step="0.5"></label>
+          <label>Bahu (cm)<input type="number" id="fit-shoulder" min="34" max="52" step="0.5"></label>
+        </div></details>
+        <label class="fit-preference">Preferensi fit<select id="fit-preference"><option>Regular</option><option selected>Relaxed</option><option>Oversized</option></select></label>
+        <div class="fit-answer" aria-live="polite"><strong id="fit-result"></strong><p id="fit-explanation"></p></div>
+        <button type="button" id="fit-apply" class="btn btn-dark"></button>
+        <p class="fit-note">Preview dan ukuran merupakan estimasi. Pengukuran hanya digunakan di tab ini.</p>
+      </section>
       <fieldset class="config-group"><legend>Ukuran <button class="text-btn config-guide-toggle" type="button" id="config-guide-toggle" aria-expanded="false">Panduan ukuran</button></legend><div id="config-sizes" class="config-sizes"></div><div id="config-guide" class="detail-guide" hidden></div></fieldset>
       <div class="config-quantity-row"><label>Jumlah</label><div class="qty config-qty"><button type="button" data-studio-qty="-1" aria-label="Kurangi jumlah konfigurasi"><svg><use href="#i-minus"/></svg></button><span id="config-qty" aria-live="polite">1</span><button type="button" data-studio-qty="1" aria-label="Tambah jumlah konfigurasi"><svg><use href="#i-plus"/></svg></button></div></div>
       <div class="config-summary"><div><span>Total produk</span><strong id="config-total">Rp249.000</strong></div><p id="config-summary-line">Washed Black · pilih ukuran · 1 pcs</p></div>

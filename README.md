@@ -114,3 +114,31 @@ npm run build:viewer
 ```
 
 The studio and product details retain a photo fallback for asset/render failures. The studio auto-loads only on entry and supports photo mode. The previous catalogue, wishlist, and demo-checkout implementation stays intact.
+
+## Virtual Try-On · Core Oversized Tee
+
+Pada bagian 3D Studio, pilih **Core Tee → Virtual Try-On**. Tampilan awal memakai mannequin 175 cm dan 65 kg. Ubah tinggi, berat, preferensi fit, atau tambahkan hasil pengukuran. Jika sudah memilih ukuran manual, ukuran itu tetap menjadi ukuran preview dan pembelian. **Terapkan ukuran** menyalin rekomendasi ke pilihan produk. Tombol tambah ke keranjang menggunakan SKU warna, ukuran terpilih, dan jumlah. Reset mengembalikan input profil. Data tubuh hanya ada di memori tab.
+
+Model manusia orisinal dibuat dari satu permukaan anatomi tersambung, dengan 5.952 vertex dan 11.900 segitiga. Generator menggunakan permukaan implisit, marching cubes, dan penyederhanaan mesh. GLB 215.184 byte dimuat ketika Try-On dibuka. Scene menggunakan meter. Panjang tungkai dan torso serta volume dada, pinggang, dan anggota badan dapat berubah. Modul fitting mendeformasi GLB tee awal per ukuran dan profil, kemudian mengoreksi kontak dengan tubuh. WebGL2 digunakan untuk scene gabungan. Saat rendering gagal, foto, rekomendasi, keranjang, dan Live 3D kompatibilitas tersedia. District Hoodie memakai viewer produk.
+
+Chart konsep menggunakan lebar dada pakaian datar. Rekomendasi memilih ukuran dengan jarak terkecil antara kelonggaran dada dan target 10 cm (Regular), 17 cm (Relaxed), atau 24 cm (Oversized). Estimasi awal menggunakan profil referensi dan dapat diganti dengan ukuran dada aktual. Hasil dan bentuk kain merupakan perkiraan visual dalam pose tetap. Aturan ini belum divalidasi terhadap pakaian fisik.
+
+| File | Peran |
+| --- | --- |
+| src/mannequin.js, tools/generate_mannequin.py, dist/assets/studio-mannequin.glb | Geometri anatomi, aset dasar, dan pembaruan proporsi |
+| src/tee-fit.js, src/tee-viewer.js | Fitting tee dan integrasi scene, kontrol kamera dan lifecycle |
+| dist/fit-profile.js, dist/app.js | Chart tee, estimasi tubuh, rekomendasi dan panduan ukuran |
+| dist/configurator.js, dist/index.html, dist/styles.css | Mode Try-On, kontrol ukuran tubuh dan integrasi pilihan pembelian |
+| dist/tee-viewer.min.js | Bundle hasil npm run build:viewer |
+| tools/check_tryon.py | Pengujian browser, keranjang dan tangkapan layar |
+
+Dengan server lokal berjalan dan Playwright terpasang sesuai petunjuk di atas, jalankan pemeriksaan berikut.
+
+```powershell
+python tools/check_storefront.py
+python tools/check_tryon.py
+```
+
+Gunakan npm run build:viewer setelah mengubah source viewer. Untuk membuat ulang aset manusia, instal numpy, scipy, scikit-image dan fast-simplification, lalu jalankan python tools/generate_mannequin.py.
+
+[Tampak depan](docs/tryon-front.png) · [Tiga perempat](docs/tryon-angle.png) · [Samping](docs/tryon-side.png) · [Belakang](docs/tryon-back.png) · [Ponsel](docs/tryon-mobile.png)

@@ -1,6 +1,6 @@
 # Virtual Fitting Room planning status
 
-Status: architecture proposal awaiting user approval. This repository contains the working version 3 Product Configurator. The fitting room has not been implemented.
+Status: approved architecture. Core Tee Virtual Try-On is implemented. District Hoodie fitting remains a future milestone.
 
 ## Audited baseline
 

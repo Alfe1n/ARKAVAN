@@ -46,6 +46,7 @@ function selectCategory(c){viewMode='all';category=c;query='';$('search-input').
 function toggleFavorite(id){if(favorites.includes(id)){favorites=favorites.filter(x=>x!==id);toast('Dihapus dari wishlist')}else{favorites.push(id);toast('Disimpan ke wishlist')}sync();renderProducts();if(panel.open&&panelMode==='wishlist')renderWishlist()}
 function addToCart(id,size,qty=1){const p=getProduct(id);if(!p||!p.sizes.includes(size)||!Number.isInteger(qty)||qty<1)return false;let item=cart.find(i=>i.id===id&&i.size===size);if((item?.qty||0)+qty>10){toast('Maksimal 10 per ukuran');return false}if(item)item.qty+=qty;else cart.push({id,size,qty});sync();toast(p.name+' ditambahkan');return true}
 function sizeGuide(p){
+if(teeIds.includes(p.id))return '<table><thead><tr><th>Ukuran</th><th>Lebar dada</th><th>Panjang</th></tr></thead><tbody>'+teeChart.map(row=>'<tr><td>'+row.size+'</td><td>'+row.width+' cm</td><td>'+row.length+' cm</td></tr>').join('')+'</tbody></table>';
 if(p.category==='Aksesori')return '<p>Lingkar kepala 54–62 cm (adjustable). Ukuran estimasi konsep.</p>';
 if(p.category==='Bawahan')return '<table><thead><tr><th>Ukuran</th><th>Pinggang</th><th>Panjang</th></tr></thead><tbody>'+p.sizes.map((s,i)=>'<tr><td>'+s+'</td><td>'+(72+6*i)+' cm</td><td>'+(98+2*i)+' cm</td></tr>').join('')+'</tbody></table>';
 return '<table><thead><tr><th>Ukuran</th><th>Lebar dada</th><th>Panjang</th></tr></thead><tbody>'+p.sizes.map((s,i)=>'<tr><td>'+s+'</td><td>'+(52+3*i)+' cm</td><td>'+(67+2*i)+' cm</td></tr>').join('')+'</tbody></table>'}
