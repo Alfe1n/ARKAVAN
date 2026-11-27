@@ -1,0 +1,13 @@
+{
+  "name": "arkavan-storefront",
+  "private": true,
+  "scripts": {
+    "build:viewer": "esbuild src/tee-viewer.js --bundle --format=esm --target=es2020 --minify --legal-comments=eof --outfile=dist/tee-viewer.min.js"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

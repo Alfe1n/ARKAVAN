@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171916">
+<title>ARKAVAN™ — Urban Essentials</title>
+<meta name="description" content="ARKAVAN — koleksi streetwear kontemporer, dirancang untuk setiap hari. Temukan tee, outerwear, pants, dan aksesori.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script defer src="app.js"></script>
+<script defer src="configurator.js"></script>
+</head>
+<body>
+<div class="promo">DROP 01 SUDAH HADIR <span></span> Gratis ongkir demo untuk pembelian Rp750.000+</div>
+<header class="header" id="top">
+  <a class="logo" href="#top" aria-label="ARKAVAN home">ARKAVAN<span>™</span></a>
+  <nav aria-label="Navigasi utama" id="nav"><a href="#shop" data-category="Semua">Shop All</a><a href="#shop" data-category="Atasan">Tops</a><a href="#shop" data-category="Outerwear">Outerwear</a><a href="#shop" data-category="Bawahan">Bottoms</a><a href="#studio" class="nav-studio">3D Studio <span>NEW</span></a><a href="#about">About</a></nav>
+  <div class="nav-actions">
+    <button class="icon-btn" id="search-toggle" aria-label="Cari produk"><svg><use href="#i-search"/></svg></button>
+    <button class="icon-btn with-count" id="wishlist-toggle" aria-label="Wishlist"><svg><use href="#i-heart"/></svg><span id="wishlist-count" class="counter" hidden>0</span></button>
+    <button class="icon-btn with-count" id="cart-toggle" aria-label="Buka keranjang"><svg><use href="#i-bag"/></svg><span id="cart-count" class="counter">0</span></button>
+    <button class="icon-btn menu-toggle" id="menu-toggle" aria-label="Buka menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<main>
+<section class="hero" aria-label="Koleksi terbaru">
+  <div class="hero-photo"></div><div class="hero-shade"></div>
+  <div class="hero-content">
+    <p class="eyebrow light"><span class="dot"></span> DROP 01 / THE EVERYDAY SERIES</p>
+    <h1>BUILT FOR<br>THE <em>EVERYDAY.</em></h1>
+    <p class="hero-copy">Essentials dengan karakter. Siluet relaxed, detail fungsional, dan desain yang tetap relevan setiap hari.</p>
+    <div class="hero-actions"><a class="btn btn-light" href="#shop">Explore the collection</a><a class="btn hero-studio-link" href="#studio"><svg><use href="#i-box"/></svg> Coba 3D Studio</a></div>
+  </div>
+  <div class="hero-index"><span>01</span><div></div><span>01</span></div>
+  <div class="hero-side">DESIGNED FOR YOUR PACE</div>
+</section>
+<div class="value-bar"><span><svg><use href="#i-box"/></svg> Premium essentials</span><span><svg><use href="#i-shield"/></svg> Desain original</span><span><svg><use href="#i-truck"/></svg> Seluruh Indonesia (simulasi)</span></div>
+<section class="shop container" id="shop">
+  <div class="section-top"><div><p class="eyebrow"><span class="dot"></span> THE FIRST DROP</p><h2>Everyday essentials<span>.</span></h2><p class="muted">Wardrobe staples. Infinite possibilities.</p></div><div class="collection-no">ARK / 001 <br><span>2026 COLLECTION</span></div></div>
+  <div class="shop-toolbar">
+    <div class="tabs" role="group" aria-label="Kategori produk" id="category-tabs"></div>
+    <div class="filters"><div class="search-box" id="search-box"><svg><use href="#i-search"/></svg><input type="search" id="search-input" aria-label="Cari produk" placeholder="Cari produk..."></div><label class="sort-label"><select id="sort" aria-label="Urutkan produk"><option value="featured">Rekomendasi</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option><option value="name">Nama A–Z</option></select><svg><use href="#i-chevron"/></svg></label></div>
+  </div>
+  <div class="result-line"><span id="result-count"></span><button id="reset-filter" class="text-btn" hidden>Reset filter</button></div>
+  <div class="product-grid" id="products"></div>
+  <div class="empty" id="empty-products" hidden><h3>Tidak ada produk ditemukan.</h3><p>Coba kata kunci atau kategori lain.</p><button class="btn btn-dark" id="empty-reset">Lihat semua produk</button></div>
+</section>
+<section class="configurator" id="studio" aria-labelledby="studio-title">
+  <div class="studio-head"><div><p class="eyebrow light"><span class="dot"></span> ARKAVAN INTERACTIVE / DROP 01</p><h2 id="studio-title">MAKE IT <em>YOURS.</em></h2><p>Jelajahi bentuk pakaian dalam 3D. Pilih warna, ukuran, dan jumlah yang sesuai dengan gayamu.</p></div><div class="studio-badge"><svg><use href="#i-box"/></svg> PRODUCT CONFIGURATOR</div></div>
+  <div class="config-shell">
+    <div class="config-visual" id="config-visual" data-state="photo">
+      <div class="config-visual-header"><div class="model-caption"><span class="model-dot"></span><span id="config-model-name">CORE OVERSIZED TEE</span><span class="model-meta"> / 360°</span></div>
+        <div class="config-mode" role="group" aria-label="Mode tampilan studio"><button type="button" data-studio-mode="photo" aria-pressed="true">Foto</button><button type="button" data-studio-mode="3d" aria-pressed="false">Live 3D</button></div>
+      </div>
+      <div class="config-canvas-wrap"><img id="config-photo" src="assets/tee-black.webp" alt="Core Oversized Tee — Washed Black"><div id="config-stage" class="config-stage"></div><div class="config-grid-bg" aria-hidden="true"></div></div>
+      <p id="config-status" class="config-status" role="status">Pilih Live 3D untuk memuat model interaktif.</p>
+      <div class="config-visual-footer">
+        <div class="config-views" role="group" aria-label="Sudut pandang 3D">
+          <button data-studio-view="front" aria-pressed="true" disabled>Depan</button><button data-studio-view="side" aria-pressed="false" disabled>Samping</button><button data-studio-view="back" aria-pressed="false" disabled>Belakang</button><button data-studio-view="angle" aria-pressed="false" disabled>3/4</button>
+        </div>
+        <div class="config-cameras" role="group" aria-label="Kontrol kamera studio">
+          <button data-studio-camera="rotate" aria-label="Putar otomatis" title="Putar otomatis" aria-pressed="false" disabled><svg><use href="#i-orbit"/></svg></button>
+          <button data-studio-camera="out" aria-label="Perkecil model" title="Perkecil" disabled><svg><use href="#i-minus"/></svg></button>
+          <button data-studio-camera="in" aria-label="Perbesar model" title="Perbesar" disabled><svg><use href="#i-plus"/></svg></button>
+          <button data-studio-camera="reset" aria-label="Reset kamera studio" title="Reset kamera" disabled><svg><use href="#i-reset"/></svg></button>
+        </div>
+      </div>
+      <p class="config-hint">Drag untuk rotasi · Scroll / pinch untuk zoom</p>
+    </div>
+    <div class="config-panel">
+      <div class="config-panel-top"><p class="config-kicker">CUSTOMIZE YOUR ESSENTIALS</p><h3 id="config-product-name">Core Oversized Tee</h3><p id="config-price" class="config-price">Rp249.000</p></div>
+      <fieldset class="config-group"><legend>Produk</legend><div class="config-models" id="config-models"></div></fieldset>
+      <fieldset class="config-group"><legend>Warna <span id="config-color-name" class="config-label-meta">Washed Black</span></legend><div id="config-colors" class="config-colors"></div></fieldset>
+      <fieldset class="config-group"><legend>Ukuran <button class="text-btn config-guide-toggle" type="button" id="config-guide-toggle" aria-expanded="false">Panduan ukuran</button></legend><div id="config-sizes" class="config-sizes"></div><div id="config-guide" class="detail-guide" hidden></div></fieldset>
+      <div class="config-quantity-row"><label>Jumlah</label><div class="qty config-qty"><button type="button" data-studio-qty="-1" aria-label="Kurangi jumlah konfigurasi"><svg><use href="#i-minus"/></svg></button><span id="config-qty" aria-live="polite">1</span><button type="button" data-studio-qty="1" aria-label="Tambah jumlah konfigurasi"><svg><use href="#i-plus"/></svg></button></div></div>
+      <div class="config-summary"><div><span>Total produk</span><strong id="config-total">Rp249.000</strong></div><p id="config-summary-line">Washed Black · pilih ukuran · 1 pcs</p></div>
+      <button type="button" class="btn config-add" id="config-add"><svg><use href="#i-bag"/></svg> Tambahkan ke keranjang</button>
+      <p class="config-disclaimer">Model 3D merupakan visual konsep. Ukuran berlaku untuk pesanan; belum mensimulasikan fit pada tubuh. Checkout hanya demo.</p>
+    </div>
+  </div>
+</section>
+<section class="manifesto" id="about">
+  <div class="story-image"><div class="story-image-tag">ARK / 001<br>EVERYDAY SERIES</div></div>
+  <div class="story-content"><p class="eyebrow"><span class="dot"></span> THE ARKAVAN MINDSET</p><h2>LESS NOISE.<br>MORE <em>INTENT.</em></h2><p>ARKAVAN lahir dari satu ide: pakaian yang baik tidak perlu berlebihan. Kami membangun koleksi dengan siluet yang nyaman, warna yang mudah dipadukan, dan karakter yang kuat.</p><p>Untuk perjalananmu, ritmemu, dan caramu mendefinisikan diri.</p><a class="btn btn-dark" href="#shop">Discover your essentials</a></div>
+</section>
+<section class="newsletter" id="join"><div><p class="eyebrow"><span class="dot"></span> THE ARKAVAN LIST</p><h2>Stay in the loop.</h2><p>Simulasikan pendaftaran untuk info koleksi berikutnya.</p></div><form id="newsletter-form"><label for="newsletter-email" class="sr-only">Alamat email</label><div class="newsletter-input"><input type="email" required id="newsletter-email" placeholder="Masukkan email"><button class="btn btn-dark" type="submit">Join the list</button></div><p id="newsletter-message" class="muted" aria-live="polite"></p></form></section>
+</main>
+<footer><div class="footer-main"><div><a class="logo footer-logo" href="#top">ARKAVAN<span>™</span></a><p>Urban essentials for the way you move.</p><span class="footer-tag">INDEPENDENT STREETWEAR CONCEPT / INDONESIA</span></div><div><h3>SHOP</h3><a href="#shop" data-category="Semua">Semua produk</a><a href="#shop" data-category="Atasan">Atasan</a><a href="#shop" data-category="Outerwear">Outerwear</a><a href="#shop" data-category="Bawahan">Bawahan</a></div><div><h3>HELP</h3><button class="footer-link" data-info="shipping">Pengiriman & retur</button><button class="footer-link" data-info="sizes">Panduan ukuran</button><button class="footer-link" id="orders-toggle">Pesanan demo</button><button class="footer-link" data-info="faq">FAQ</button></div><div><h3>ARKAVAN</h3><a href="#about">Tentang brand</a><a href="#studio">3D Studio</a><a href="#join">Newsletter</a><button class="footer-link" data-info="privacy">Privasi & demo</button></div></div><div class="footer-bottom"><span>© 2026 ARKAVAN STUDIO. Brand konsep.</span><span>Demo storefront · Tidak memproses pembayaran sungguhan.</span><a href="#top">Back to top ↑</a></div></footer>
+<dialog id="panel" class="panel" aria-labelledby="panel-title"><div class="panel-shell" id="panel-content"></div></dialog>
+<dialog id="product-dialog" class="product-dialog" aria-labelledby="product-title"><div id="product-content"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.5 5.5a5.2 5.2 0 0 0-7.35 0L12 6.65 10.85 5.5A5.2 5.2 0 0 0 3.5 12.85l1.15 1.15L12 21.35 19.35 14l1.15-1.15a5.2 5.2 0 0 0 0-7.35Z"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 8h16l1 13H3L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7 12 2l9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6l-9-4Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-32 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(52 12 12)"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 9a8.2 8.2 0 1 1 .7 7.5M4 9V3M4 9h6"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
+</defs></svg>
+</body>
+</html>
