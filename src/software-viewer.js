@@ -1,3 +1,4 @@
+import { gradeRatios } from './outfit-layers.js';
 // Geometry-based Canvas2D fallback. It renders the actual GLB mesh with a CPU
 // depth buffer when the device cannot create WebGL2, not a sprite turntable.
 const clamp = (n, min, max) => Math.max(min, Math.min(max,n));
@@ -8,7 +9,7 @@ function readMesh(data) {
   const jsonLen = view.getUint32(12,true);
   const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,jsonLen)));
   const bin = 20+jsonLen+8;
-  const primitive = gltf.meshes[0].primitives[0];
+
   function accessor(index) {
     const a=gltf.accessors[index], v=gltf.bufferViews[a.bufferView];
     const offset = bin+(v.byteOffset||0)+(a.byteOffset||0);
@@ -18,15 +19,31 @@ function readMesh(data) {
     if(a.componentType===5125)return new Uint32Array(data,offset,count);
     throw Error('Unsupported mesh');
   }
-  const pos=accessor(primitive.attributes.POSITION), normal=accessor(primitive.attributes.NORMAL), indices=accessor(primitive.indices);
-  const a=gltf.accessors[primitive.attributes.POSITION];
-  const cx=(a.min[0]+a.max[0])/2,cy=(a.min[1]+a.max[1])/2,cz=(a.min[2]+a.max[2])/2;
-  const scale=2/(a.max[1]-a.min[1]);
-  const normalized=new Float32Array(pos.length);
-  for(let i=0;i<pos.length;i+=3){normalized[i]=(pos[i]-cx)*scale;normalized[i+1]=(pos[i+1]-cy)*scale;normalized[i+2]=(pos[i+2]-cz)*scale}
-  return {position:normalized,normal,indices,width:(a.max[0]-a.min[0])*scale,depth:(a.max[2]-a.min[2])*scale};
+  const parts=gltf.meshes[0].primitives.map(p=>({
+    pos:accessor(p.attributes.POSITION), normal:accessor(p.attributes.NORMAL),
+    indices:accessor(p.indices), material:p.material ?? 0,
+    bounds:gltf.accessors[p.attributes.POSITION]
+  }));
+  const lower=[0,1,2].map(axis=>Math.min(...parts.map(p=>p.bounds.min[axis])));
+  const upper=[0,1,2].map(axis=>Math.max(...parts.map(p=>p.bounds.max[axis])));
+  const center=lower.map((value,axis)=>(value+upper[axis])/2);
+  const scale=2/(upper[1]-lower[1]);
+  const position=new Float32Array(parts.reduce((n,p)=>n+p.pos.length,0));
+  const normal=new Float32Array(position.length);
+  const indices=new Uint32Array(parts.reduce((n,p)=>n+p.indices.length,0));
+  const materials=new Uint8Array(indices.length/3);
+  const colors=gltf.materials.map(m=>m.name==='Cotton'?null:(m.pbrMetallicRoughness?.baseColorFactor ?? [1,1,1]).slice(0,3).map(v=>Math.round(255*Math.pow(v,1/2.2))));
+  let offset=0,triangleIndex=0;
+  for (const part of parts) {
+    for(let i=0;i<part.pos.length;i++) position[offset+i]=(part.pos[i]-center[i%3])*scale;
+    normal.set(part.normal,offset);
+    for(let i=0;i<part.indices.length;i++) indices[triangleIndex+i]=part.indices[i]+offset/3;
+    materials.fill(part.material,triangleIndex/3,(triangleIndex+part.indices.length)/3);
+    offset+=part.pos.length;triangleIndex+=part.indices.length;
+  }
+  return {position,normal,indices,materials,colors,width:(upper[0]-lower[0])*scale,depth:(upper[2]-lower[2])*scale};
 }
-export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true}) {
+export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true,entry}) {
   signal.throwIfAborted();
   const mesh=readMesh(data);
   const canvas=document.createElement('canvas');
@@ -41,6 +58,8 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true}) {
   const xs=new Float32Array(count),ys=new Float32Array(count),zs=new Float32Array(count),shades=new Float32Array(count),reverseShade=new Float32Array(count);
   let width=1,height=1,image,depthBuffer,fit=4,distance=4,yaw=0,pitch=.07;
   let color=[65,65,62],frame=0,last=0,disposed=false,visible=true,rotate=autoRotate&&!matchMedia('(prefers-reduced-motion: reduce)').matches,drag=new Map(),pinch=0;
+  let grading=[1,1,1];
+  function updateFit(_,size){grading=gradeRatios(entry,size);invalidate()}
   function setColor(value){
     const rgb=parseInt(value.replace('#',''),16);
     color=[rgb>>16&255,rgb>>8&255,rgb&255];invalidate();
@@ -57,7 +76,7 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true}) {
     const focal=height/(2*Math.tan(16*RAD)), cx=width/2,cy=height/2;
     const pixels=image.data;pixels.fill(0);depthBuffer.fill(0);
     for(let i=0,j=0;i<count;i++,j+=3){
-      const x=position[j],y=position[j+1],z=position[j+2];
+      const x=position[j]*grading[0],y=position[j+1]*grading[1],z=position[j+2]*grading[2];
       const dep=Math.max(.03,distance-(vx*x+vy*y+vz*z)), inv=1/dep;
       xs[i]=cx+focal*(cosY*x-sinY*z)*inv;
       ys[i]=cy-focal*(upx*x+upy*y+upz*z)*inv;
@@ -71,6 +90,7 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true}) {
     // Rasterize with inverse depth interpolation and Gouraud shading. The depth
     // test resolves occluded surfaces even inside the sleeves and hoodie.
     for(let k=0;k<indices.length;k+=3){
+      const tint=mesh.colors[mesh.materials[k/3]] ?? color;
       const ia=indices[k],ib=indices[k+1],ic=indices[k+2];
       const ax=xs[ia],ay=ys[ia],bx=xs[ib],by=ys[ib],cx=xs[ic],cy=ys[ic];
       const den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
@@ -94,9 +114,9 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true}) {
           const light=Math.min(1.08,a*va+b*vb+c*vc);
           const grain=(((px*73856093^py*19349663)>>>0)&7)-3;
           const n=index*4;
-          pixels[n]=clamp(color[0]*light+grain,0,255);
-          pixels[n+1]=clamp(color[1]*light+grain,0,255);
-          pixels[n+2]=clamp(color[2]*light+grain,0,255);
+          pixels[n]=clamp(tint[0]*light+grain,0,255);
+          pixels[n+1]=clamp(tint[1]*light+grain,0,255);
+          pixels[n+2]=clamp(tint[2]*light+grain,0,255);
           pixels[n+3]=255;
         }
       }
@@ -148,5 +168,5 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true}) {
   function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);resizeObserver.disconnect();intersection.disconnect();document.removeEventListener('visibilitychange',invalidate);canvas.remove()}
   signal.addEventListener('abort',dispose,{once:true});
   resize();reset();setColor(hex);invalidate();
-  return {setColor,zoom,reset,setView,rotating:()=>rotate,toggleRotation(){rotate=!rotate;last=0;invalidate()},compatibility:true};
+  return {setColor,zoom,reset,setView,updateFit,rotating:()=>rotate,toggleRotation(){rotate=!rotate;last=0;invalidate()},compatibility:true};
 }

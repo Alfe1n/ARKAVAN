@@ -1,7 +1,7 @@
 // All dimensions are centimetres. Chest, waist, hip, thigh and head are circumferences.
 // The published tee chest/length and cargo waist/length are preserved. Other chart
 // values, ease targets and the adult display profile are ARKAVAN concept calibrations.
-const garmentRegistry = Object.freeze({
+const garmentRegistry = {
   tee: {
     key:'tee', name:'Core Oversized Tee', category:'Atasan', fitType:'top',
     ids:['tee-black','tee-ivory'], image:'tee-black.webp', asset:'core-tee.glb',
@@ -49,7 +49,7 @@ const garmentRegistry = Object.freeze({
     landmarks:['brow','crown','occiput'], collision:{zones:['head'],clearanceCm:0.25},
     chart:{'One Size':{headMin:54,headMax:62,crownHeight:12}}
   }
-});
+};
 
 // The existing tee guide also exposes the published flat chest measurement.
 const teeChart = Object.entries(garmentRegistry.tee.chart)
@@ -92,11 +92,13 @@ function estimateProfile(height, weight, chest, waist, shoulder, hip, inseam, he
 
 const fitStyles = ['Slim','Regular','Relaxed','Oversized'];
 const easeTargets = {
+  tank:{chest:[-5,0,5,11],length:[-4,-3,-2,0]},
   top:{chest:[5,10,17,24],shoulder:[2,4,6,9],length:[-1,0,1,3]},
   outerwear:{chest:[10,16,22,29],shoulder:[2,4,6,9],length:[-2,0,1,3],sleeve:[-1,0,1,2]},
   bottom:{waist:[1,2,3,6],hip:[3,6,11,20],thigh:[2,4,7,11],inseam:[-3,-2,-1,0]}
 };
 const fitPolicies = {
+  tank:{keys:['chest','length'],weights:[.88,.12],steps:[6,3],main:'chest',measured:['chest']},
   top:{keys:['chest','shoulder','length'],weights:[0.78,0.12,0.10],steps:[6,2,3],main:'chest',measured:['chest','shoulder']},
   outerwear:{keys:['chest','shoulder','length','sleeve'],weights:[0.65,0.14,0.10,0.11],steps:[6,2,3,3],main:'chest',measured:['chest','shoulder']},
   bottom:{keys:['waist','hip','thigh','inseam'],weights:[0.47,0.27,0.14,0.12],steps:[5,6,3,4],main:'waist',measured:['waist','hip','inseam']}
@@ -106,11 +108,12 @@ function matchDistance(policy, areas, targets, style) {
     sum + policy.weights[index]*Math.abs(areas[key]-targets[key][style])/policy.steps[index], 0);
 }
 function candidateFor(entry, profile, size, row, style) {
-  const policy = fitPolicies[entry.fitType];
-  const targets = easeTargets[entry.fitType];
+  const basePolicy = fitPolicies[entry.sizingPolicy ?? entry.fitType];
+  const policy = row.sleeve === 0 ? {...basePolicy, keys:basePolicy.keys.filter(key=>key!=='sleeve')} : basePolicy;
+  const targets = easeTargets[entry.sizingPolicy ?? entry.fitType];
   const areas = {};
   for (const key of policy.keys) {
-    const reference = key === 'length' ? 0.39 * profile.height : profile[key];
+    const reference = key === 'length' ? 0.39 * profile.height : key === 'inseam' ? profile.inseam * (entry.shortsRatio || 1) : profile[key];
     areas[key] = row[key] - reference;
   }
   let closestStyle = 0;
@@ -118,6 +121,7 @@ function candidateFor(entry, profile, size, row, style) {
   for (let i=1; i<distances.length; i++) if (distances[i]<distances[closestStyle]) closestStyle=i;
   const enoughRoom = entry.fitType === 'bottom'
     ? areas.waist >= 0 && areas.waist <= 12 && areas.hip >= 1 && areas.thigh >= 1 && Math.abs(areas.inseam) <= 12
+    : entry.sizingPolicy==='tank' ? areas.chest >= -8 && areas.chest <= 20 && Math.abs(areas.length)<=13
     : areas.chest >= (entry.fitType==='outerwear' ? 5 : 2) && areas.chest<=40 && areas.shoulder>=-1 && Math.abs(areas.length)<=13;
   return {size, dimensions:row, areas, ease:areas[policy.main], classification:fitStyles[closestStyle],
     score:distances[style], eligible:enoughRoom && distances[style]<=2.3};
@@ -135,7 +139,7 @@ function recommendFit(entry, profile, preference='Regular') {
       reason:eligible?'Tali belakang dapat disetel untuk lingkar kepala 54–62 cm.':'Lingkar kepala berada di luar rentang setelan 54–62 cm.',
       reliability:profile.measured.head?'Menggunakan lingkar kepala terukur.':'Estimasi awal. Ukur lingkar kepala untuk memeriksa setelan.'};
   }
-  const policy = fitPolicies[entry.fitType];
+  const policy = fitPolicies[entry.sizingPolicy ?? entry.fitType];
   const candidates = Object.entries(entry.chart).map(([size,row]) => candidateFor(entry,profile,size,row,style));
   const eligible = candidates.filter(candidate=>candidate.eligible).sort((a,b)=>a.score-b.score);
   const best = eligible[0] || null;
@@ -146,7 +150,7 @@ function recommendFit(entry, profile, preference='Regular') {
   let reason = 'Belum ada ukuran dalam chart konsep yang memenuhi ruang gerak dan target fit ini.';
   if (best) {
     reason = 'Ruang ' + fitMeasureNames[policy.main] + ' ' + Math.round(best.ease) + ' cm untuk target ' +
-      easeTargets[entry.fitType][policy.main][style] + ' cm.';
+      easeTargets[entry.sizingPolicy ?? entry.fitType][policy.main][style] + ' cm.';
     if (entry.fitType==='outerwear') reason += ' Target mencakup ruang untuk lapisan dalam.';
   }
   return {best,alternative:eligible[1]||null,candidates,reason,reliability};

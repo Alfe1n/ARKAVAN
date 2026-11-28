@@ -67,7 +67,7 @@
     const query=$('model-query').value.trim().toLowerCase(), category=$('model-category').value;
     const matches=Object.values(groups).filter(g=>(!category || g.category===category) &&
       [g.name,...g.ids.map(id=>getProduct(id).color)].join(' ').toLowerCase().includes(query));
-    $('config-models').innerHTML = matches.map(g=>`<button type="button" class="config-model-option" data-studio-model="${g.key}" aria-pressed="${g.key===state.group}"><img src="assets/${g.image}" alt=""><span>${g.name}<small>${Object.keys(g.chart).join(' · ')}</small></span></button>`).join('') || '<p>Tidak ada produk yang cocok.</p>';
+    $('config-models').innerHTML = matches.map(g=>`<button type="button" class="config-model-option" data-studio-model="${g.key}" aria-pressed="${g.key===state.group}"><img loading="lazy" src="assets/${g.image}" alt=""><span>${g.name}<small>${Object.keys(g.chart).join(' · ')}</small></span></button>`).join('') || '<p>Tidak ada produk yang cocok.</p>';
   }
   $('model-query').addEventListener('input',renderModels);
   $('model-category').addEventListener('change',renderModels);
@@ -147,7 +147,7 @@
       });
       if (active.signal.aborted) return;
       session = loaded;
-      if (mode === 'tryon') refreshFit();
+      refreshFit();
       session.setColor(p().hex);
       setVisualState('ready', (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°');
       updateCameraState();
@@ -165,7 +165,7 @@
     setVisualState('photo', 'Mode foto katalog. Pilih Live 3D untuk kembali.');
   }
 
-  function chooseProduct(id, { keepSize = true } = {}) {
+  function chooseProduct(id, { keepSize = true, load = true } = {}) {
     const nextGroup = groupOf(id);
     if (!nextGroup) return;
     const changedModel = nextGroup !== state.group;
@@ -175,7 +175,7 @@
     state.id = id;
     if (!keepSize || !p().sizes.includes(state.size)) state.size = null;
     renderConfiguration();
-    if (state.mode !== 'photo' && started) {
+    if (load && state.mode !== 'photo' && started) {
       if (session && !changedModel) {
         session.setColor(p().hex);
         $('config-status').textContent = (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°';
@@ -263,17 +263,21 @@
     refreshFit();
   }
   fitDialog.addEventListener('close',()=>{ if (!fitDialog.open) restoreCalculator(); });
-  function enterTryOn(id, size) {
+  function enterTryOn(id, size, mode = 'tryon') {
     if (fitDialog.open) { fitDialog.close(); restoreCalculator(); }
     closeProduct();
     if (panel.open) panel.close();
-    chooseProduct(id,{keepSize:false});
+    chooseProduct(id,{keepSize:false,load:false});
     state.size = p().sizes.includes(size) ? size : null;
     compareSize = null;
     renderConfiguration();
     root.scrollIntoView({behavior:'instant'});
     history.replaceState(null,'','#studio');
-    load3D('tryon');
+    if (session && mode===state.mode) {
+      session.setColor(p().hex);
+      setVisualState('ready','Model siap · '+p().color+' · 360°');
+    }
+    load3D(mode);
   }
   document.addEventListener('click', e => {
     const button=e.target.closest('button');
@@ -285,6 +289,8 @@
       $('fit-modal-slot').append($('fit-panel'));
       refreshFit();
       fitDialog.showModal();
+    } else if (d.liveStudio) {
+      enterTryOn(d.liveStudio,null,'3d');
     } else if (d.openStudio) {
       const carried=productDialog.open && selectedProduct?.id===d.openStudio ? selectedSize : null;
       enterTryOn(d.openStudio,carried);

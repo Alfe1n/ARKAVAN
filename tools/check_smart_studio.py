@@ -15,10 +15,11 @@ class SmartStudio(Storefront):
         canvas = page.locator('#config-stage canvas')
         for sku, key in SKU_MODELS:
             with self.subTest(sku=sku):
+                page.locator("#color-filter").select_option(page.evaluate("id=>getProduct(id).color",sku))
                 page.locator('.card-fit [data-open-studio="'+sku+'"]').click()
                 expect(visual).to_have_attribute('data-state','ready',timeout=40000)
                 expect(canvas).to_be_visible()
-                expect(page.locator('#config-photo')).to_have_attribute('src','assets/'+sku+'.webp')
+                expect(page.locator('#config-photo')).to_have_attribute('src',"assets/"+page.evaluate("id=>getProduct(id).img",sku))
                 page.locator('#fit-apply').click()
                 purchase = page.locator('#config-sizes [aria-pressed="true"]').inner_text()
                 if key != 'cap':
@@ -74,7 +75,7 @@ class SmartStudio(Storefront):
         expect(page.locator('#config-visual')).to_have_attribute('data-state','error',timeout=30000)
         expect(page.locator('#config-photo')).to_be_visible()
         page.locator('#model-category').select_option('Bawahan')
-        expect(page.locator('#config-models button')).to_have_count(1)
+        expect(page.locator('#config-models button')).to_have_count(8)
         page.locator('#model-query').fill('unknown')
         expect(page.locator('#config-models')).to_contain_text('Tidak ada produk')
         page.reload()

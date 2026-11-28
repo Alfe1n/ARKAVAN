@@ -5,11 +5,12 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cloneModel, modelBytes } from './model-cache.js';
-import { bindTee } from './tee-fit.js';
+import { bindLibraryTop } from './top-library-fit.js';
+import { OutfitLayers, gradeRatios } from './outfit-layers.js';
 import { bindOuterwear } from './outerwear-fit.js';
 import { bindLowerOrCap } from './accessory-bottom-fit.js';
 
-const fitters = {top:bindTee,outerwear:bindOuterwear,bottom:bindLowerOrCap,cap:bindLowerOrCap};
+const fitters = {top:bindLibraryTop,outerwear:bindOuterwear,bottom:bindLowerOrCap,cap:bindLowerOrCap};
 import { mountSoftwareGarment } from './software-viewer.js';
 
 function releaseScene(scene) {
@@ -43,7 +44,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
   let context;
   try { context = webglCanvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'low-power'}); } catch {}
   if (!context && fitting) throw new Error('Try-On requires WebGL2');
-  if (!context) return mountSoftwareGarment(host,data,{signal,hex,autoRotate});
+  if (!context) return mountSoftwareGarment(host,data,{signal,hex,autoRotate,entry});
   const garment = await cloneModel(entry.asset, signal);
   if (signal.aborted) {
     releaseScene(garment);
@@ -118,7 +119,9 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       const body = await createMannequin(signal);
       const physicalScene = new Group();
       scene.add(physicalScene);
-      physicalScene.add(body.mesh, garment);
+      const outfit = new OutfitLayers();
+      physicalScene.add(body.mesh, outfit);
+      outfit.attachGarment(entry,garment);
       signal.throwIfAborted();
       physicalScene.position.y = -fitting.profile.height / 200;
       body.mesh.castShadow = true;
@@ -143,8 +146,15 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       updateFit(fitting.profile, fitting.size);
       canvas.setAttribute('aria-label', 'Mannequin memakai ' + entry.name + '. Gunakan panah untuk memutar dan plus atau minus untuk zoom.');
     } else {
-      garment.scale.multiplyScalar(scale);
-      garment.position.sub(bounds.getCenter(new Vector3()).multiplyScalar(scale));
+      const center = bounds.getCenter(new Vector3());
+      updateFit = (_, chosenSize) => {
+        const [x,y,z]=gradeRatios(entry,chosenSize);
+        garment.scale.set(scale*x,scale*y,scale*z);
+        garment.position.copy(center).multiply(garment.scale).negate();
+        renderer.shadowMap.needsUpdate=true;
+        invalidate();
+      };
+      updateFit(null,'M');
     }
     const cotton = new Set();
     garment.traverse(mesh => {
@@ -175,7 +185,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     scene.add(rim);
     const floor = new Mesh(new PlaneGeometry(32, 32), new ShadowMaterial({ opacity: 0.11 }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = fitting ? -fitting.profile.height / 200 - 0.001 : -1.04;
+    floor.position.y = fitting ? -fitting.profile.height / 200 - 0.001 : -1.18;
     floor.receiveShadow = true;
     scene.add(floor);
 
@@ -233,7 +243,8 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       const positions={front:[0,.07,1],side:[1,.07,0],back:[0,.07,-1],angle:[.68,.09,1]};
       if (!positions[view]) return;
       controls.autoRotate=false;
-      camera.position.fromArray(positions[view]).normalize().multiplyScalar(fitting ? fitDistance : controls.getDistance());
+      const distance = fitting ? fitDistance : controls.getDistance();
+      camera.position.fromArray(positions[view]).normalize().multiplyScalar(distance);
       controls.target.set(0,0,0);
       controls.update(0);
       invalidate();

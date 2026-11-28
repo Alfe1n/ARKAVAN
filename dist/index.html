@@ -7,8 +7,13 @@
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <script defer src="fit-profile.js"></script>
+<script defer src="library-tops.js"></script>
+<script defer src="library-outer.js"></script>
+<script defer src="library-bottoms.js"></script>
+<script defer src="library.js"></script>
 <script defer src="app.js"></script>
 <script defer src="configurator.js"></script>
+<script defer src="campaign.js"></script>
 </head>
 <body>
 <div class="promo">DROP 01 SUDAH HADIR <span></span> Gratis ongkir demo untuk pembelian Rp750.000+</div>
@@ -23,16 +28,15 @@
   </div>
 </header>
 <main>
-<section class="hero" aria-label="Koleksi terbaru">
-  <div class="hero-photo"></div><div class="hero-shade"></div>
+<section class="hero editorial" tabindex="0" aria-label="Campaign ARKAVAN" aria-roledescription="carousel">
+  <img class="campaign-photo" src="assets/campaign-everyday.webp" fetchpriority="high" alt="Dua model memakai kaus oversized dan hoodie di lorong beton"><div class="hero-shade"></div>
   <div class="hero-content">
-    <p class="eyebrow light"><span class="dot"></span> DROP 01 / THE EVERYDAY SERIES</p>
-    <h1>BUILT FOR<br>THE <em>EVERYDAY.</em></h1>
-    <p class="hero-copy">Essentials dengan karakter. Siluet relaxed, detail fungsional, dan desain yang tetap relevan setiap hari.</p>
-    <div class="hero-actions"><a class="btn btn-light" href="#shop">Explore the collection</a><a class="btn hero-studio-link" href="#studio"><svg><use href="#i-box"/></svg> Coba 3D Studio</a></div>
+    <p class="eyebrow light"><span class="dot"></span> <span id="campaign-series">01 / EVERYDAY ESSENTIALS</span></p>
+    <h1><span id="campaign-line">BUILT FOR THE</span><em id="campaign-mark">EVERYDAY.</em></h1>
+    <p id="campaign-copy" class="hero-copy">Essentials dengan karakter. Siluet relaxed, detail fungsional, dan desain yang tetap relevan setiap hari.</p>
+    <div class="hero-actions"><a id="campaign-shop" class="btn btn-light" href="#shop">Shop Everyday Essentials</a><a class="btn hero-studio-link" href="#studio"><svg><use href="#i-box"/></svg> Coba 3D Studio</a></div>
   </div>
-  <div class="hero-index"><span>01</span><div></div><span>01</span></div>
-  <div class="hero-side">DESIGNED FOR YOUR PACE</div>
+  <div class="campaign-nav" role="group" aria-label="Navigasi campaign"><button type="button" data-step="-1" aria-label="Campaign sebelumnya">←</button><div id="campaign-dots"></div><button type="button" data-step="1" aria-label="Campaign berikutnya">→</button></div>
 </section>
 <div class="value-bar"><span><svg><use href="#i-box"/></svg> Premium essentials</span><span><svg><use href="#i-shield"/></svg> Desain original</span><span><svg><use href="#i-truck"/></svg> Seluruh Indonesia (simulasi)</span></div>
 <section class="shop container" id="shop">
@@ -41,6 +45,7 @@
     <div class="tabs" role="group" aria-label="Kategori produk" id="category-tabs"></div>
     <div class="filters"><div class="search-box" id="search-box"><svg><use href="#i-search"/></svg><input type="search" id="search-input" aria-label="Cari produk" placeholder="Cari produk..."></div><label class="sort-label"><select id="sort" aria-label="Urutkan produk"><option value="featured">Rekomendasi</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option><option value="name">Nama A–Z</option></select><svg><use href="#i-chevron"/></svg></label></div>
   </div>
+  <div class="catalog-facets"><label>Koleksi<select id="collection-filter"><option value="">Semua koleksi</option><option>Everyday Essentials</option><option>Urban Utility</option><option>Modern Minimalist</option></select></label><label>Kurasi<select id="edit-filter"><option value="">Semua desain</option><option>New arrivals</option><option>Featured products</option></select></label><label>Ukuran<select id="size-filter"><option value="">Semua ukuran</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>One Size</option></select></label><label>Warna<select id="color-filter"><option value="">Semua warna</option></select></label></div>
   <div class="result-line"><span id="result-count"></span><button id="reset-filter" class="text-btn" hidden>Reset filter</button></div>
   <div class="product-grid" id="products"></div>
   <div class="empty" id="empty-products" hidden><h3>Tidak ada produk ditemukan.</h3><p>Coba kata kunci atau kategori lain.</p><button class="btn btn-dark" id="empty-reset">Lihat semua produk</button></div>
@@ -52,7 +57,7 @@
       <div class="config-visual-header"><div class="model-caption"><span class="model-dot"></span><span id="config-model-name">CORE OVERSIZED TEE</span><span class="model-meta"> / 360°</span></div>
         <div class="config-mode" role="group" aria-label="Mode tampilan studio"><button type="button" data-studio-mode="photo" aria-pressed="true">Foto</button><button type="button" data-studio-mode="3d" aria-pressed="false">Live 3D</button><button type="button" data-studio-mode="tryon" aria-pressed="false">Virtual Try-On</button></div>
       </div>
-      <div class="config-canvas-wrap"><img id="config-photo" src="assets/tee-black.webp" alt="Core Oversized Tee — Washed Black"><div id="config-stage" class="config-stage"></div><div class="config-grid-bg" aria-hidden="true"></div></div>
+      <div class="config-canvas-wrap"><img id="config-photo" loading="lazy" src="assets/catalog/tee-washed-black.webp" alt="Core Oversized Tee — Washed Black"><div id="config-stage" class="config-stage"></div><div class="config-grid-bg" aria-hidden="true"></div></div>
       <p id="config-status" class="config-status" role="status">Pilih Live 3D untuk memuat model interaktif.</p>
       <div class="config-visual-footer">
         <div class="config-views" role="group" aria-label="Sudut pandang 3D">

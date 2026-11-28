@@ -4,6 +4,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // mutable geometry, material and GPU textures. Only decoded image sources are shared.
 const files = new Map();
 const originals = new Map();
+function retain(key) {
+  const value=files.get(key);
+  files.delete(key);
+  files.set(key,value);
+  if (files.size>6) {
+    const oldest=files.keys().next().value;
+    files.delete(oldest);
+    originals.delete(oldest);
+  }
+  return value;
+}
 export async function modelBytes(asset, signal) {
   if (!files.has(asset)) {
     const response = await fetch(new URL('assets/' + asset, import.meta.url), {signal});
@@ -12,14 +23,14 @@ export async function modelBytes(asset, signal) {
     signal.throwIfAborted();
     files.set(asset, buffer);
   }
-  return files.get(asset);
+  return retain(asset);
 }
 export async function cloneModel(asset, signal) {
   const bytes = await modelBytes(asset, signal);
   if (!originals.has(asset)) {
     const decoding = new GLTFLoader().parseAsync(bytes, '').then(gltf=>gltf.scene);
     originals.set(asset, decoding);
-    decoding.catch(()=>{ originals.delete(asset); files.delete(asset); });
+    decoding.catch(()=>{ if (originals.get(asset)===decoding) { originals.delete(asset); files.delete(asset); } });
   }
   const base = await originals.get(asset);
   signal.throwIfAborted();

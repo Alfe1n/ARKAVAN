@@ -8,8 +8,10 @@ function blend(low,high,value) {
 }
 const mix = (a,b,t) => a+(b-a)*t;
 
-// Both utility and fleece patterns were sewn from a .72 m shoulder-to-hem block.
+// The outerwear library shares the same shoulder block and metre-based rest pose.
 export function bindOuterwear(garment, body, entry) {
+  const hasHood = entry.key === 'hoodie' || entry.key === 'zip-hoodie';
+  const hasSleeves = entry.chart.M.sleeve > 0;
   const panels = [];
   const normals = new Set();
   garment.traverse(mesh => {
@@ -42,8 +44,8 @@ export function bindOuterwear(garment, body, entry) {
       const position = geometry.attributes.position;
       for (let i=0;i<rest.length;i+=3) {
         const x=rest[i], y=rest[i+1], z=rest[i+2], ax=Math.abs(x), hand=Math.sign(x);
-        const sleeve = blend(.235,.315,ax);
-        const hood = entry.key==='hoodie' ? blend(.677,.745,y)*(1-blend(.122,.178,ax)) : 0;
+        const sleeve = hasSleeves ? blend(.235,.315,ax) : 0;
+        const hood = hasHood ? blend(.677,.745,y)*(1-blend(.122,.178,ax)) : 0;
         const cap = blend(.08,.235,ax)*blend(.436,.614,y);
         const across = mix(.84*grade+.18*(bulk-1),shoulder*(row.shoulder/reference.shoulder),blend(.43,.68,y));
         let px = ax * across + .012*cap;

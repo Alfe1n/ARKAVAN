@@ -1,5 +1,7 @@
 # ARKAVAN — Urban Essentials
-ARKAVAN Smart Fit Studio V5 mendukung semua enam SKU dengan calculator dan Virtual Try-On. Lihat [matriks cakupan, screenshot dan panduan pengujian](docs/smart-fit-v5.md).
+ARKAVAN V5.5 memuat 24 desain pakaian dan satu aksesori, dengan 73 SKU, tiga campaign, Live 3D, Smart Size Calculator, dan Virtual Try-On. Lihat [arsitektur, matriks per produk, screenshot dan cara menjalankan pengujian](docs/garment-library-v55.md).
+
+Bagian berikut menyimpan riwayat desain awal dan proof of concept.
 
 ## Strategy
 - Target: 18–30, campus and urban lifestyle, unisex, accessible-premium streetwear.

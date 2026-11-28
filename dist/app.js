@@ -1,12 +1,12 @@
 'use strict';
-const products = [
+const products = buildCatalog([
 {id:'tee-black',name:'Core Oversized Tee',category:'Atasan',color:'Washed Black',hex:'#41413e',price:249000,old:289000,img:'tee-black.webp',label:'SIGNATURE',sizes:['S','M','L','XL'],material:'Cotton combed 24s',desc:'Kaos oversized berwarna hitam washed dengan bahu jatuh dan siluet relaxed. Fondasi wardrobe yang mudah dipadukan dari pagi sampai malam.',features:['Relaxed oversized fit','Ribbed crew neck','Care: cuci dingin, balik pakaian']},
 {id:'tee-ivory',name:'Core Oversized Tee',category:'Atasan',color:'Bone White',hex:'#eae6da',price:249000,img:'tee-ivory.webp',label:'DROP 01',sizes:['S','M','L','XL'],material:'Cotton combed 24s',desc:'Essentials dalam warna bone white. Potongan yang clean, bahu jatuh, dan tekstur katun untuk layering maupun dipakai sendiri.',features:['Relaxed oversized fit','Ribbed crew neck','Care: pisahkan warna terang']},
 {id:'hoodie-olive',name:'District Hoodie',category:'Outerwear',color:'Muted Olive',hex:'#687054',price:449000,img:'hoodie-olive.webp',label:'NEW',sizes:['S','M','L','XL'],material:'Cotton fleece',desc:'Hoodie pullover dengan siluet sedikit boxy, saku kanguru, dan warna olive yang understated. Untuk malam di kota atau hari yang santai.',features:['Boxy relaxed fit','Kangaroo pocket','Care: hindari pengering panas']},
 {id:'cargo-black',name:'Transit Cargo Pants',category:'Bawahan',color:'Jet Black',hex:'#262925',price:429000,img:'cargo-black.webp',label:'DROP 01',sizes:['S','M','L','XL'],material:'Cotton twill',desc:'Cargo pants dengan potongan straight-wide, saku praktis, dan konstruksi minimalis. Memberi ruang gerak tanpa mengorbankan karakter.',features:['Straight wide fit','Functional cargo pockets','Care: cuci dengan warna serupa']},
 {id:'jacket-charcoal',name:'Form Utility Jacket',category:'Outerwear',color:'Charcoal',hex:'#3d3f40',price:599000,old:649000,img:'jacket-charcoal.webp',label:'LIMITED DROP',sizes:['S','M','L','XL'],material:'Cotton canvas',desc:'Utility jacket dengan detail saku, ritsleting depan, dan siluet modern. Dirancang sebagai lapisan luar yang serbaguna.',features:['Relaxed fit','Zip front & utility pockets','Care: cuci lembut']},
 {id:'cap-sand',name:'Field 6-Panel Cap',category:'Aksesori',color:'Sand',hex:'#ada189',price:159000,img:'cap-sand.webp',label:'NEW',sizes:['One Size'],material:'Cotton twill',desc:'Topi enam panel berwarna sand dengan curved brim. Aksesori sederhana yang melengkapi setiap kombinasi outfit.',features:['Adjustable back strap','One size fits most','Care: bersihkan dengan lap lembap']}
-];
+]);
 const categories=['Semua','Atasan','Outerwear','Bawahan','Aksesori'];
 const $=id=>document.getElementById(id);
 const svg=(id)=>'<svg aria-hidden="true"><use href="#i-'+id+'"/></svg>';
@@ -26,23 +26,41 @@ const totalCount=()=>cart.reduce((n,i)=>n+i.qty,0);
 function sync(){save('arkavan-cart',cart);save('arkavan-wishlist',favorites);$('cart-count').textContent=totalCount();$('wishlist-count').textContent=favorites.length;$('wishlist-count').hidden=!favorites.length}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600)}
 function renderTabs(){$('category-tabs').innerHTML=categories.map(c=>'<button class="tab '+(category===c&&viewMode==='all'?'active':'')+'" type="button" data-tab="'+c+'" aria-pressed="'+(category===c&&viewMode==='all')+'">'+c+'</button>').join('')}
-function filteredProducts(){let result=products.filter(p=>(category==='Semua'||p.category===category)&&(!query||[p.name,p.category,p.color,p.material].join(' ').toLowerCase().includes(query.toLowerCase()))&&(viewMode==='all'||favorites.includes(p.id)));if(sort==='low')result.sort((a,b)=>a.price-b.price);if(sort==='high')result.sort((a,b)=>b.price-a.price);if(sort==='name')result.sort((a,b)=>a.name.localeCompare(b.name));return result}
+const facetIds = ['collection-filter','edit-filter','size-filter','color-filter'];
+for (const color of Object.keys(palette)) $('color-filter').add(new Option(color,color));
+for (const id of facetIds) $(id).addEventListener('change', renderProducts);
+function filteredProducts() {
+  const [collection,edit,size,color] = facetIds.map(id=>$(id).value);
+  const found = new Map();
+  for (const p of products) {
+    if (category!=='Semua' && p.category!==category || collection && p.collection!==collection ||
+        edit==='New arrivals' && !newArrivals.has(p.design) || edit==='Featured products' && !featuredDesigns.has(p.design) ||
+        size && !p.sizes.includes(size) || color && p.color!==color || viewMode!=='all' && !favorites.includes(p.id)) continue;
+    if (query && ![p.name,p.category,p.collection,p.material,p.color,...p.styleTags].join(' ').toLowerCase().includes(query.toLowerCase())) continue;
+    if (!found.has(p.design)) found.set(p.design,p);
+  }
+  const list=[...found.values()];
+  if (sort==='low') list.sort((a,b)=>a.price-b.price);
+  if (sort==='high') list.sort((a,b)=>b.price-a.price);
+  if (sort==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
+  return list;
+}
 function renderProducts(){renderTabs();const list=filteredProducts();$('products').innerHTML=list.map(p=>`
 <article class="product-card">
 <div class="product-image-wrap">
 <button class="product-open" data-product="${p.id}" aria-label="Lihat ${p.name} — ${p.color}"><img src="assets/${p.img}" alt="${p.name} warna ${p.color}" loading="lazy"></button>
 <span class="product-label ${p.label==='NEW'?'accent':''}">${p.label}</span>
 <button class="heart-btn ${favorites.includes(p.id)?'active':''}" data-favorite="${p.id}" aria-pressed="${favorites.includes(p.id)}" aria-label="${favorites.includes(p.id)?'Hapus dari':'Tambahkan ke'} wishlist: ${p.name}">${svg('heart')}</button>
-<button class="quick-btn" data-product="${p.id}">Pilih ukuran ${svg('plus')}</button>
+<button class="quick-btn" data-product="${p.id}">Quick View ${svg('plus')}</button>
 </div>
 <div class="product-meta"><h3><button data-product="${p.id}">${p.name}</button></h3><div class="price">${rupiah(p.price)}${p.old?'<span class="old-price">'+rupiah(p.old)+'</span>':''}</div></div>
 <p class="product-sub">${p.category} · ${p.material}</p>
-<div class="swatch-row"><span class="swatch" style="background:${p.hex}" aria-hidden="true"></span>${p.color}</div><div class="card-fit"><button data-open-studio="${p.id}">Try On</button><button data-find-size="${p.id}">Find My Size</button></div></article>`).join('');
-$('result-count').textContent=list.length+' produk'+(viewMode==='wishlist'?' · Wishlist':'');
-$('empty-products').hidden=!!list.length;$('reset-filter').hidden=category==='Semua'&&!query&&viewMode==='all'&&sort==='featured'}
-function resetFilters(){category='Semua';query='';sort='featured';viewMode='all';$('search-input').value='';$('sort').value='featured';renderProducts()}
+<div class="swatch-row"><span class="swatch" style="background:${p.hex}" aria-hidden="true"></span>${p.color}</div><div class="card-fit"><button data-live-studio="${p.id}">Live 3D</button><button data-open-studio="${p.id}">Try On</button><button data-find-size="${p.id}">Find My Size</button></div></article>`).join('');
+$('result-count').textContent=list.length+' desain'+(viewMode==='wishlist'?' · Wishlist':'');
+$('empty-products').hidden=!!list.length;$('reset-filter').hidden=category==='Semua'&&!query&&viewMode==='all'&&sort==='featured'&&!facetIds.some(id=>$(id).value)}
+function resetFilters(){facetIds.forEach(id=>$(id).value='');category='Semua';query='';sort='featured';viewMode='all';$('search-input').value='';$('sort').value='featured';renderProducts()}
 function jumpShop(){document.getElementById('shop').scrollIntoView({behavior:'smooth'})}
-function selectCategory(c){viewMode='all';category=c;query='';$('search-input').value='';renderProducts();jumpShop()}
+function selectCategory(c){facetIds.forEach(id=>$(id).value='');viewMode='all';category=c;query='';$('search-input').value='';renderProducts();jumpShop()}
 function toggleFavorite(id){if(favorites.includes(id)){favorites=favorites.filter(x=>x!==id);toast('Dihapus dari wishlist')}else{favorites.push(id);toast('Disimpan ke wishlist')}sync();renderProducts();if(panel.open&&panelMode==='wishlist')renderWishlist()}
 function addToCart(id,size,qty=1){const p=getProduct(id);if(!p||!p.sizes.includes(size)||!Number.isInteger(qty)||qty<1)return false;let item=cart.find(i=>i.id===id&&i.size===size);if((item?.qty||0)+qty>10){toast('Maksimal 10 per ukuran');return false}if(item)item.qty+=qty;else cart.push({id,size,qty});sync();toast(p.name+' ditambahkan');return true}
 function entryForSku(id) { return Object.values(garmentRegistry).find(entry => entry.ids.includes(id)); }
@@ -56,13 +74,14 @@ function sizeGuide(p) {
     rows.map(([size,row])=>'<tr><td>'+size+'</td>'+fields.map(k=>'<td>'+row[k]+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   return table+'<p>Dimensi pakaian dalam cm. Dada, pinggang, pinggul, dan paha diukur sebagai keliling.</p><button type="button" class="text-btn" data-find-size="'+p.id+'">Find My Size</button>';
 }
-const teeIds = ['tee-black', 'tee-ivory'];
+
 const modelIds = Object.values(garmentRegistry).flatMap(entry => entry.ids);
 let viewerRequest, viewer;
 
 function colorChoices(p) {
-  if (!teeIds.includes(p.id)) return `<div class="swatch-row"><span class="swatch" style="background:${p.hex}"></span><strong>${p.color}</strong></div>`;
-  return `<fieldset class="tee-colors"><legend>Warna</legend>${teeIds.map(id => {
+  const variants=entryForSku(p.id).ids;
+  if (variants.length===1) return `<div class="swatch-row"><span class="swatch" style="background:${p.hex}"></span><strong>${p.color}</strong></div>`;
+  return `<fieldset class="tee-colors"><legend>Warna</legend>${variants.map(id => {
     const variant = getProduct(id);
     return `<button type="button" data-variant="${id}" aria-pressed="${id === p.id}"><span class="swatch" style="background:${variant.hex}"></span>${variant.color}</button>`;
   }).join('')}</fieldset>`;
@@ -127,6 +146,7 @@ async function selectMedia(mode) {
     });
     if (request.signal.aborted) return;
     viewer = session;
+    viewer.updateFit?.(null,selectedSize);
     viewer.setColor(selectedProduct.hex);
     setMediaState('ready');
     productDialog.querySelector('[data-camera="rotate"]').setAttribute('aria-pressed', String(viewer.rotating()));
@@ -140,8 +160,8 @@ function adjustCamera(action) {
   } else if (action === 'reset') viewer.reset();
   else if (action === 'in' || action === 'out') viewer.zoom(action === 'in' ? 0.84 : 1 / 0.84);
 }
-function selectTeeVariant(id) {
-  if (selectedProduct.id === id || !teeIds.includes(id)) return;
+function selectProductVariant(id) {
+  if (selectedProduct.id === id || !entryForSku(selectedProduct.id).ids.includes(id)) return;
   selectedProduct = getProduct(id);
   const photo = productDialog.querySelector('.product-photo');
   photo.src = 'assets/' + selectedProduct.img;
@@ -188,12 +208,12 @@ privacy:['Privasi & demo','<p>ARKAVAN merupakan prototipe e-commerce. Gunakan da
 function showInfo(key){if(!info[key])return;$('panel-content').innerHTML=panelHeader(info[key][0])+'<div class="panel-body info-prose">'+info[key][1]+'</div>';openPanel('info')}
 document.addEventListener('click',e=>{let el=e.target.closest('button,a');if(!el)return;const d=el.dataset;
 if(d.category){e.preventDefault();selectCategory(d.category);$('nav').classList.remove('open');$('menu-toggle').setAttribute('aria-expanded','false')}
-if(d.variant)selectTeeVariant(d.variant);
+if(d.variant)selectProductVariant(d.variant);
 if(d.media)selectMedia(d.media);
 if(d.camera)adjustCamera(d.camera);
 if(d.tab){category=d.tab;viewMode='all';renderProducts()}if(d.product)openProduct(d.product);if(d.favorite)toggleFavorite(d.favorite);
 if('closeProduct' in d)closeProduct();if('closePanel' in d)closePanel();if('continue' in d){closePanel();resetFilters();jumpShop()}
-if(d.size){selectedSize=d.size;$('selected-size').textContent=selectedSize;document.querySelectorAll('.size-btn').forEach(b=>{b.classList.toggle('selected',b.dataset.size===selectedSize);b.setAttribute('aria-pressed',String(b.dataset.size===selectedSize))})}
+if(d.size){selectedSize=d.size;viewer?.updateFit?.(null,selectedSize);$('selected-size').textContent=selectedSize;document.querySelectorAll('.size-btn').forEach(b=>{b.classList.toggle('selected',b.dataset.size===selectedSize);b.setAttribute('aria-pressed',String(b.dataset.size===selectedSize))})}
 if('qty' in d){let i=Number(d.qty);if(cart[i]){cart[i].qty=Math.min(10,cart[i].qty+Number(d.change));if(cart[i].qty<=0)cart.splice(i,1);sync();renderCart()}}
 if('remove' in d){cart.splice(Number(d.remove),1);sync();renderCart();toast('Produk dihapus dari keranjang')}
 if(d.info)showInfo(d.info);
