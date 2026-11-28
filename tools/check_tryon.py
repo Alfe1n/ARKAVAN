@@ -45,7 +45,7 @@ class VirtualTryOn(Storefront):
         page.keyboard.press('Escape')
         button('model','hoodie').click()
         expect(view).to_have_attribute('data-state','ready',timeout=30000)
-        expect(button('mode','tryon')).to_be_disabled()
+        expect(button('mode','tryon')).to_have_attribute('aria-pressed','true')
         button('mode','photo').click()
         expect(canvas).to_have_count(0)
         self.assertEqual(self.errors,[])

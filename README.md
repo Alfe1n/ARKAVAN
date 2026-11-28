@@ -1,5 +1,5 @@
 # ARKAVAN — Urban Essentials
-An original fictional Indonesian streetwear e-commerce MVP.
+ARKAVAN Smart Fit Studio V5 mendukung semua enam SKU dengan calculator dan Virtual Try-On. Lihat [matriks cakupan, screenshot dan panduan pengujian](docs/smart-fit-v5.md).
 
 ## Strategy
 - Target: 18–30, campus and urban lifestyle, unisex, accessible-premium streetwear.

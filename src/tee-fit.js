@@ -2,20 +2,13 @@
  * Dress the original Y-up Core Tee. The CAD axes and reference measurements
  * come from tools/generate_tee.py. All vertex positions remain in metres.
  */
-const SIZES = {
-  S: { width: 0.52, length: 0.67 },
-  M: { width: 0.55, length: 0.69 },
-  L: { width: 0.58, length: 0.71 },
-  XL: { width: 0.61, length: 0.73 }
-};
-
 function smoothstep(lo, hi, value) {
   const t = Math.max(0, Math.min(1, (value - lo) / (hi - lo)));
   return t * t * (3 - 2 * t);
 }
 
 /** Retain the source's smooth normals across separate fabric pattern UVs. */
-function seamGroups(positions) {
+export function seamGroups(positions) {
   const positionsByKey = new Map();
   for (let i = 0; i < positions.length; i += 3) {
     const key = [positions[i], positions[i + 1], positions[i + 2]]
@@ -27,7 +20,7 @@ function seamGroups(positions) {
   return Array.from(positionsByKey.values()).filter(group => group.length > 1);
 }
 
-function updateNormals(geometry, seams) {
+export function updateNormals(geometry, seams) {
   geometry.computeVertexNormals();
   const normals = geometry.attributes.normal;
   for (const group of seams) {
@@ -47,7 +40,7 @@ function updateNormals(geometry, seams) {
 
 // Intersect the current body with horizontal planes. A slice can contain both
 // arms and the torso, so its parity test also works inside the underarm gap.
-function bodySlices(mesh) {
+export function bodySlices(mesh, gap = 0.0045) {
   const step = 0.006;
   const slices = [];
   const geometry = mesh.geometry;
@@ -97,7 +90,6 @@ function bodySlices(mesh) {
           minSquared = d2; nearX = px; nearZ = pz;
         }
       }
-      const gap = 0.0045;
       if (!inside && minSquared >= gap*gap) continue;
       const distance = Math.sqrt(minSquared);
       if (distance < 1e-8) continue;
@@ -107,7 +99,7 @@ function bodySlices(mesh) {
   };
 }
 
-export function bindTee(garment, mannequin) {
+export function bindTee(garment, mannequin, entry) {
   let bodyVersion = -1, correctContact;
   const panels = [];
   garment.traverse(object => {
@@ -118,18 +110,18 @@ export function bindTee(garment, mannequin) {
   });
 
   return function update(profile, size) {
-    const chart = SIZES[size] || SIZES.M;
+    const chart = entry.chart[size] || entry.chart.M;
     const heightRatio = profile.height / 175;
     const shoulderRatio = profile.shoulder / 43;
     const chestRatio = profile.chest / 94;
     const waistRatio = profile.waist / 80;
     // Ease is shared between transverse width and front/back volume.
     // The original 0.49 m underarm span includes the drop-shoulder join.
-    const grade = chart.width / 0.55;
-    const lengthScale = chart.length / 0.722;
+    const grade = chart.chest / 110;
+    const lengthScale = chart.length / 72.2;
     const neckY = 1.492 + (profile.height / 100 - 1.75) * 0.871;
     if (mannequin && mannequin.geometry.attributes.position.version !== bodyVersion) {
-      correctContact = bodySlices(mannequin);
+      correctContact = bodySlices(mannequin,entry.collision.clearanceCm/100);
       bodyVersion = mannequin.geometry.attributes.position.version;
     }
 

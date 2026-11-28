@@ -140,7 +140,7 @@ class Storefront(unittest.TestCase):
     def test_touch_and_other_product(self):
         page = self.open_store(mobile=True, reduced=False)
         self.product("cap-sand")
-        expect(page.locator('[data-media="3d"]')).to_have_count(0)
+        expect(page.locator('[data-media="3d"]')).to_be_visible()
         page.locator("[data-close-product]").click()
         self.product("tee-ivory")
         canvas = self.enter_studio()

@@ -46,7 +46,7 @@
   <div class="empty" id="empty-products" hidden><h3>Tidak ada produk ditemukan.</h3><p>Coba kata kunci atau kategori lain.</p><button class="btn btn-dark" id="empty-reset">Lihat semua produk</button></div>
 </section>
 <section class="configurator" id="studio" aria-labelledby="studio-title">
-  <div class="studio-head"><div><p class="eyebrow light"><span class="dot"></span> ARKAVAN INTERACTIVE / DROP 01</p><h2 id="studio-title">MAKE IT <em>YOURS.</em></h2><p>Jelajahi bentuk pakaian dalam 3D. Pilih warna, ukuran, dan jumlah yang sesuai dengan gayamu.</p></div><div class="studio-badge"><svg><use href="#i-box"/></svg> PRODUCT CONFIGURATOR</div></div>
+  <div class="studio-head"><div><p class="eyebrow light"><span class="dot"></span> ARKAVAN INTERACTIVE / DROP 01</p><h2 id="studio-title">SMART FIT <em>STUDIO.</em></h2><p>Coba koleksi pada mannequin dan bandingkan ukuran dengan profil tubuhmu.</p></div><div class="studio-badge"><svg><use href="#i-box"/></svg> PRODUCT CONFIGURATOR</div></div>
   <div class="config-shell">
     <div class="config-visual" id="config-visual" data-state="photo">
       <div class="config-visual-header"><div class="model-caption"><span class="model-dot"></span><span id="config-model-name">CORE OVERSIZED TEE</span><span class="model-meta"> / 360°</span></div>
@@ -69,29 +69,32 @@
     </div>
     <div class="config-panel">
       <div class="config-panel-top"><p class="config-kicker">CUSTOMIZE YOUR ESSENTIALS</p><h3 id="config-product-name">Core Oversized Tee</h3><p id="config-price" class="config-price">Rp249.000</p></div>
-      <fieldset class="config-group"><legend>Produk</legend><div class="config-models" id="config-models"></div></fieldset>
+      <fieldset class="config-group"><legend>Produk</legend><div class="studio-search"><input type="search" id="model-query" aria-label="Cari produk studio" placeholder="Cari produk atau warna"><select id="model-category" aria-label="Filter kategori studio"><option value="">Semua kategori</option><option>Atasan</option><option>Outerwear</option><option>Bawahan</option><option>Aksesori</option></select></div><div class="config-models" id="config-models"></div></fieldset>
       <fieldset class="config-group"><legend>Warna <span id="config-color-name" class="config-label-meta">Washed Black</span></legend><div id="config-colors" class="config-colors"></div></fieldset>
-      <section class="fit-panel" id="fit-panel" hidden aria-labelledby="fit-title">
-        <div class="fit-heading"><h4 id="fit-title">Ukuran tubuh</h4><button type="button" class="text-btn" id="fit-reset">Reset</button></div>
+      <div id="fit-home"></div><section class="fit-panel" id="fit-panel" aria-labelledby="fit-title">
+        <div class="fit-heading"><h4 id="fit-title">Smart Fit Calculator</h4><button type="button" class="text-btn" id="fit-reset">Reset</button></div>
         <div class="fit-fields">
           <label>Tinggi (cm)<input type="number" id="fit-height" min="145" max="205" value="175" required></label>
           <label>Berat (kg)<input type="number" id="fit-weight" min="40" max="115" value="65" required></label>
         </div>
         <details><summary>Tambahkan hasil pengukuran</summary><div class="fit-fields">
-          <label>Dada (cm)<input type="number" id="fit-chest" min="75" max="125" step="0.5"></label>
-          <label>Pinggang (cm)<input type="number" id="fit-waist" min="60" max="120" step="0.5"></label>
-          <label>Bahu (cm)<input type="number" id="fit-shoulder" min="34" max="52" step="0.5"></label>
+          <label>Dada (cm)<input type="number" id="fit-chest" min="75" max="125" step="0.1"></label>
+          <label>Pinggang (cm)<input type="number" id="fit-waist" min="60" max="120" step="0.1"></label>
+          <label>Pinggul (cm)<input type="number" id="fit-hip" min="75" max="145" step="0.1"></label>
+          <label>Inseam (cm)<input type="number" id="fit-inseam" min="55" max="105" step="0.1"></label>
+          <label>Kepala (cm)<input type="number" id="fit-head" min="48" max="70" step="0.1"></label>
+          <label>Bahu (cm)<input type="number" id="fit-shoulder" min="34" max="52" step="0.1"></label>
         </div></details>
-        <label class="fit-preference">Preferensi fit<select id="fit-preference"><option>Regular</option><option selected>Relaxed</option><option>Oversized</option></select></label>
-        <div class="fit-answer" aria-live="polite"><strong id="fit-result"></strong><p id="fit-explanation"></p></div>
+        <label class="fit-preference">Preferensi fit<select id="fit-preference"><option>Slim</option><option>Regular</option><option selected>Relaxed</option><option>Oversized</option></select></label>
+        <button id="fit-calculate" type="button" class="text-btn">Hitung ukuran</button><div class="fit-answer" aria-live="polite"><strong id="fit-result"></strong><p id="fit-explanation"></p><p id="fit-measures"></p><p id="fit-confidence"></p></div>
         <button type="button" id="fit-apply" class="btn btn-dark"></button>
-        <p class="fit-note">Preview dan ukuran merupakan estimasi. Pengukuran hanya digunakan di tab ini.</p>
+        <button id="fit-preview" class="text-btn" type="button">Preview 3D</button><div id="fit-compare"></div><p class="fit-note">Preview dan ukuran merupakan estimasi. Pengukuran hanya digunakan di tab ini.</p>
       </section>
       <fieldset class="config-group"><legend>Ukuran <button class="text-btn config-guide-toggle" type="button" id="config-guide-toggle" aria-expanded="false">Panduan ukuran</button></legend><div id="config-sizes" class="config-sizes"></div><div id="config-guide" class="detail-guide" hidden></div></fieldset>
       <div class="config-quantity-row"><label>Jumlah</label><div class="qty config-qty"><button type="button" data-studio-qty="-1" aria-label="Kurangi jumlah konfigurasi"><svg><use href="#i-minus"/></svg></button><span id="config-qty" aria-live="polite">1</span><button type="button" data-studio-qty="1" aria-label="Tambah jumlah konfigurasi"><svg><use href="#i-plus"/></svg></button></div></div>
       <div class="config-summary"><div><span>Total produk</span><strong id="config-total">Rp249.000</strong></div><p id="config-summary-line">Washed Black · pilih ukuran · 1 pcs</p></div>
       <button type="button" class="btn config-add" id="config-add"><svg><use href="#i-bag"/></svg> Tambahkan ke keranjang</button>
-      <p class="config-disclaimer">Model 3D merupakan visual konsep. Ukuran berlaku untuk pesanan; belum mensimulasikan fit pada tubuh. Checkout hanya demo.</p>
+      <p class="config-disclaimer">Chart dan bentuk pakaian merupakan estimasi konsep. Checkout demo.</p>
     </div>
   </div>
 </section>
@@ -103,6 +106,7 @@
 </main>
 <footer><div class="footer-main"><div><a class="logo footer-logo" href="#top">ARKAVAN<span>™</span></a><p>Urban essentials for the way you move.</p><span class="footer-tag">INDEPENDENT STREETWEAR CONCEPT / INDONESIA</span></div><div><h3>SHOP</h3><a href="#shop" data-category="Semua">Semua produk</a><a href="#shop" data-category="Atasan">Atasan</a><a href="#shop" data-category="Outerwear">Outerwear</a><a href="#shop" data-category="Bawahan">Bawahan</a></div><div><h3>HELP</h3><button class="footer-link" data-info="shipping">Pengiriman & retur</button><button class="footer-link" data-info="sizes">Panduan ukuran</button><button class="footer-link" id="orders-toggle">Pesanan demo</button><button class="footer-link" data-info="faq">FAQ</button></div><div><h3>ARKAVAN</h3><a href="#about">Tentang brand</a><a href="#studio">3D Studio</a><a href="#join">Newsletter</a><button class="footer-link" data-info="privacy">Privasi & demo</button></div></div><div class="footer-bottom"><span>© 2026 ARKAVAN STUDIO. Brand konsep.</span><span>Demo storefront · Tidak memproses pembayaran sungguhan.</span><a href="#top">Back to top ↑</a></div></footer>
 <dialog id="panel" class="panel" aria-labelledby="panel-title"><div class="panel-shell" id="panel-content"></div></dialog>
+<dialog id="fit-dialog" aria-labelledby="fit-dialog-title"><div class="fit-heading"><h3 id="fit-dialog-title">Find My Size</h3><button type="button" id="fit-close" class="text-btn">Tutup</button></div><p id="fit-product"></p><div id="fit-modal-slot"></div></dialog>
 <dialog id="product-dialog" class="product-dialog" aria-labelledby="product-title"><div id="product-content"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg"><defs>

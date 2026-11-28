@@ -1,4 +1,4 @@
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { cloneModel } from './model-cache.js';
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -16,23 +16,14 @@ export function mannequinY(y, heightCm) {
 }
 
 export async function createMannequin(signal) {
-  const response = await fetch(new URL('assets/studio-mannequin.glb', import.meta.url), { signal });
-  if (!response.ok) throw new Error('Mannequin unavailable');
-  const buffer = await response.arrayBuffer();
-  signal?.throwIfAborted();
-  const asset = await new GLTFLoader().parseAsync(buffer, '');
-  const mesh = asset.scene.getObjectByProperty('isMesh', true);
-  if (signal?.aborted) {
-    mesh.geometry.dispose();
-    mesh.material.dispose();
-    signal.throwIfAborted();
-  }
+  const model = await cloneModel('studio-mannequin.glb', signal);
+  const mesh = model.getObjectByProperty('isMesh',true);
   mesh.castShadow = true;
   const geometry = mesh.geometry;
   const attribute = geometry.getAttribute('position');
   const reference = attribute.array.slice();
 
-  function update({ height, weight, chest, waist, shoulder }) {
+  function update({ height, weight, chest, waist, shoulder, hip: hipCm, inseam, head: headCm }) {
     const h = height / 175;
     const volume = Math.sqrt((weight / 65) / h);
     const limb = mix(1, volume, .72);
@@ -50,12 +41,12 @@ export async function createMannequin(signal) {
       let radiusX = mix(waistRatio, chestRatio, upper);
       let radiusZ = radiusX;
       const hip = 1 - smooth(.9, 1.04, y);
-      radiusX = mix(radiusX, volume, hip);
-      radiusZ = mix(radiusZ, volume, hip);
+      radiusX = mix(radiusX, hipCm/94, hip);
+      radiusZ = mix(radiusZ, hipCm/94, hip);
       radiusX = mix(radiusX, shoulderRatio, smooth(1.29, 1.423, y));
       // Preserve recognizable facial proportions even at the profile limits.
       const head = smooth(1.466, 1.55, y);
-      const headScale = mix(1, h, .24);
+      const headScale = headCm / 57;
       let dx = ax * mix(radiusX, headScale, head);
       let dz = z * mix(radiusZ, headScale, head);
       const legCenter = mix(.102, .086, smooth(.47, .85, y));
@@ -65,7 +56,8 @@ export async function createMannequin(signal) {
       const armTarget = .185*shoulderRatio + (armCenter-.185)*h;
       dx = mix(dx, armTarget + (ax-armCenter)*limb, arm);
       dz = mix(dz, z*limb, arm);
-      attribute.setXYZ(i, side * dx, mannequinY(y,height), dz);
+      const legShift = (inseam - 78*h)/100 * smooth(0,.82,y) * (1-smooth(.82,1.42,y));
+      attribute.setXYZ(i, side * dx, mannequinY(y,height) + legShift, dz);
     }
     attribute.needsUpdate = true;
     geometry.computeVertexNormals();

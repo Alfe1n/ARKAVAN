@@ -131,3 +131,25 @@ dialog{border:0;padding:0;background:var(--paper);color:var(--ink);max-width:100
 .fit-note { margin-top:10px; color:var(--muted); }
 .config-visual:has([data-studio-mode="tryon"][aria-pressed="true"]) { align-self:start; width:100%; }
 @media (min-width:1021px) and (min-height:680px) { .config-visual:has([data-studio-mode="tryon"][aria-pressed="true"]) { position:sticky; top:76px; } }
+
+/* Smart Fit Studio */
+.config-visual { align-self:start; width:100%; }
+.config-canvas-wrap { min-height:clamp(330px,58vh,650px); }
+.studio-search { display:flex; gap:6px; margin-bottom:10px; }
+.studio-search input,.studio-search select { min-width:0; padding:8px; border:1px solid var(--line); background:white; color:var(--ink); font:inherit; font-size:.875rem; }
+.studio-search input { flex:1; }
+.config-model-option small { display:block; color:var(--muted); font-weight:400; margin-top:3px; }
+.card-fit { display:flex; gap:14px; margin-top:9px; }
+.card-fit button,#fit-preview,#fit-calculate { border:0; padding:5px 0; background:transparent; color:var(--ink); text-decoration:underline; text-underline-offset:3px; font-weight:650; }
+#fit-preview { margin-left:12px; }
+#fit-compare fieldset { margin:14px 0 4px; padding:0; border:0; display:flex; gap:4px; flex-wrap:wrap; }
+#fit-compare legend { font-size:.875rem; font-weight:700; margin-bottom:6px; }
+#fit-compare button { background:var(--paper); border:1px solid var(--line); padding:7px; font-size:.8125rem; }
+#fit-compare button[aria-pressed=true] { border-color:var(--ink); background:var(--accent); }
+#fit-dialog { width:min(480px,94vw); max-height:88dvh; margin:auto; padding:20px; color:var(--ink); background:var(--paper); overflow:auto; }
+#fit-dialog h3,#fit-product { margin:0 0 .45rem; }
+.guide-scroll { max-width:100%; overflow-x:auto; }
+.config-panel,.detail-info { min-width:0; }
+@media(min-width:1021px) and (min-height:680px){.config-visual { position:sticky;top:76px; }}
+@media(max-width:640px){.config-canvas-wrap { min-height:clamp(330px,48svh,460px); } .fit-panel{scroll-margin:74px;} }
+@media(min-width:761px){.detail .tee-media{align-self:start;position:sticky;top:0;height:min(790px,90dvh);min-height:0;width:100%;}}

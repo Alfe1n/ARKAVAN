@@ -1,6 +1,6 @@
 # Virtual Fitting Room planning status
 
-Status: approved architecture. Core Tee Virtual Try-On is implemented. District Hoodie fitting remains a future milestone.
+Status: approved architecture. V4 shipped Core Tee. V5 covers the complete catalogue; see [Smart Fit Studio](smart-fit-v5.md).
 
 ## Audited baseline
 

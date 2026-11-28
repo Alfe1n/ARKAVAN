@@ -37,7 +37,7 @@ function renderProducts(){renderTabs();const list=filteredProducts();$('products
 </div>
 <div class="product-meta"><h3><button data-product="${p.id}">${p.name}</button></h3><div class="price">${rupiah(p.price)}${p.old?'<span class="old-price">'+rupiah(p.old)+'</span>':''}</div></div>
 <p class="product-sub">${p.category} · ${p.material}</p>
-<div class="swatch-row"><span class="swatch" style="background:${p.hex}" aria-hidden="true"></span>${p.color}</div></article>`).join('');
+<div class="swatch-row"><span class="swatch" style="background:${p.hex}" aria-hidden="true"></span>${p.color}</div><div class="card-fit"><button data-open-studio="${p.id}">Try On</button><button data-find-size="${p.id}">Find My Size</button></div></article>`).join('');
 $('result-count').textContent=list.length+' produk'+(viewMode==='wishlist'?' · Wishlist':'');
 $('empty-products').hidden=!!list.length;$('reset-filter').hidden=category==='Semua'&&!query&&viewMode==='all'&&sort==='featured'}
 function resetFilters(){category='Semua';query='';sort='featured';viewMode='all';$('search-input').value='';$('sort').value='featured';renderProducts()}
@@ -45,13 +45,19 @@ function jumpShop(){document.getElementById('shop').scrollIntoView({behavior:'sm
 function selectCategory(c){viewMode='all';category=c;query='';$('search-input').value='';renderProducts();jumpShop()}
 function toggleFavorite(id){if(favorites.includes(id)){favorites=favorites.filter(x=>x!==id);toast('Dihapus dari wishlist')}else{favorites.push(id);toast('Disimpan ke wishlist')}sync();renderProducts();if(panel.open&&panelMode==='wishlist')renderWishlist()}
 function addToCart(id,size,qty=1){const p=getProduct(id);if(!p||!p.sizes.includes(size)||!Number.isInteger(qty)||qty<1)return false;let item=cart.find(i=>i.id===id&&i.size===size);if((item?.qty||0)+qty>10){toast('Maksimal 10 per ukuran');return false}if(item)item.qty+=qty;else cart.push({id,size,qty});sync();toast(p.name+' ditambahkan');return true}
-function sizeGuide(p){
-if(teeIds.includes(p.id))return '<table><thead><tr><th>Ukuran</th><th>Lebar dada</th><th>Panjang</th></tr></thead><tbody>'+teeChart.map(row=>'<tr><td>'+row.size+'</td><td>'+row.width+' cm</td><td>'+row.length+' cm</td></tr>').join('')+'</tbody></table>';
-if(p.category==='Aksesori')return '<p>Lingkar kepala 54–62 cm (adjustable). Ukuran estimasi konsep.</p>';
-if(p.category==='Bawahan')return '<table><thead><tr><th>Ukuran</th><th>Pinggang</th><th>Panjang</th></tr></thead><tbody>'+p.sizes.map((s,i)=>'<tr><td>'+s+'</td><td>'+(72+6*i)+' cm</td><td>'+(98+2*i)+' cm</td></tr>').join('')+'</tbody></table>';
-return '<table><thead><tr><th>Ukuran</th><th>Lebar dada</th><th>Panjang</th></tr></thead><tbody>'+p.sizes.map((s,i)=>'<tr><td>'+s+'</td><td>'+(52+3*i)+' cm</td><td>'+(67+2*i)+' cm</td></tr>').join('')+'</tbody></table>'}
+function entryForSku(id) { return Object.values(garmentRegistry).find(entry => entry.ids.includes(id)); }
+const measureNames = {chest:'Dada',shoulder:'Bahu',length:'Panjang',sleeve:'Lengan',waist:'Pinggang',hip:'Pinggul',thigh:'Paha',inseam:'Inseam',head:'Kepala'};
+function sizeGuide(p) {
+  const entry = entryForSku(p.id);
+  const rows = Object.entries(entry.chart);
+  const fields = Object.keys(rows[0][1]).filter(key => measureNames[key]);
+  const table = entry.key === 'cap' ? '<p>One Size · lingkar kepala 54–62 cm, strap dapat disetel.</p>' :
+    '<div class="guide-scroll"><table><thead><tr><th>Ukuran</th>'+fields.map(k=>'<th>'+measureNames[k]+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(([size,row])=>'<tr><td>'+size+'</td>'+fields.map(k=>'<td>'+row[k]+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  return table+'<p>Dimensi pakaian dalam cm. Dada, pinggang, pinggul, dan paha diukur sebagai keliling.</p><button type="button" class="text-btn" data-find-size="'+p.id+'">Find My Size</button>';
+}
 const teeIds = ['tee-black', 'tee-ivory'];
-const modelIds = [...teeIds, 'hoodie-olive'];
+const modelIds = Object.values(garmentRegistry).flatMap(entry => entry.ids);
 let viewerRequest, viewer;
 
 function colorChoices(p) {
@@ -63,7 +69,7 @@ function colorChoices(p) {
 }
 
 function productInfo(p) {
-  return `<p class="eyebrow"><span class="dot"></span> DROP 01 / ${p.category.toUpperCase()}</p><h2 id="product-title">${p.name}</h2><div class="detail-price">${rupiah(p.price)}${p.old?'<del>'+rupiah(p.old)+'</del>':''}</div><p>${p.desc}</p>${colorChoices(p)}<div class="size-heading"><strong>Ukuran: <span id="selected-size">${selectedSize||'Pilih ukuran'}</span></strong><button class="text-btn" id="size-guide-btn" aria-expanded="false">Panduan ukuran</button></div><div id="size-guide" class="detail-guide" hidden>Ukuran dalam cm (estimasi konsep).${sizeGuide(p)}</div><div class="sizes">${p.sizes.map(s=>'<button class="size-btn '+(s===selectedSize?'selected':'')+'" data-size="'+s+'" aria-pressed="'+(s===selectedSize)+'">'+s+'</button>').join('')}</div><button class="btn btn-dark detail-add" id="add-cart">${svg('bag')} Tambah ke keranjang</button>${modelIds.includes(p.id) ? `<button type="button" class="studio-detail-link" data-open-studio="${p.id}">${svg("box")} Coba 3D Studio</button>` : ""}<ul class="detail-features">${p.features.map(f=>'<li>'+f+'</li>').join('')}</ul>`;
+  return `<p class="eyebrow"><span class="dot"></span> DROP 01 / ${p.category.toUpperCase()}</p><h2 id="product-title">${p.name}</h2><div class="detail-price">${rupiah(p.price)}${p.old?'<del>'+rupiah(p.old)+'</del>':''}</div><p>${p.desc}</p>${colorChoices(p)}<div class="size-heading"><strong>Ukuran: <span id="selected-size">${selectedSize||'Pilih ukuran'}</span></strong><button class="text-btn" id="size-guide-btn" aria-expanded="false">Panduan ukuran</button></div><div id="size-guide" class="detail-guide" hidden>Ukuran dalam cm (estimasi konsep).${sizeGuide(p)}</div><div class="sizes">${p.sizes.map(s=>'<button class="size-btn '+(s===selectedSize?'selected':'')+'" data-size="'+s+'" aria-pressed="'+(s===selectedSize)+'">'+s+'</button>').join('')}</div><button class="btn btn-dark detail-add" id="add-cart">${svg('bag')} Tambah ke keranjang</button>${modelIds.includes(p.id) ? `<button type="button" class="studio-detail-link" data-open-studio="${p.id}">${svg("box")} Try On</button><button type="button" class="studio-detail-link" data-find-size="${p.id}">Find My Size</button>` : ""}<ul class="detail-features">${p.features.map(f=>'<li>'+f+'</li>').join('')}</ul>`;
 }
 
 function mediaMarkup(p) {
@@ -117,7 +123,7 @@ async function selectMedia(mode) {
     const { mountTee } = await import('./tee-viewer.min.js');
     if (request.signal.aborted) return;
     const session = await mountTee($('tee-stage'), {
-      signal: request.signal, hex: selectedProduct.hex, model: selectedProduct.id === "hoodie-olive" ? "hoodie" : "tee", onContextLost: showFallback
+      signal: request.signal, hex: selectedProduct.hex, entry: entryForSku(selectedProduct.id), onContextLost: showFallback
     });
     if (request.signal.aborted) return;
     viewer = session;
@@ -175,7 +181,7 @@ function createOrder(form){if(!cart.length)return;const order={id:'ARK-'+Date.no
 function showOrders(){panelMode='orders';$('panel-content').innerHTML=panelHeader('Riwayat pesanan demo')+'<div class="panel-body">'+(orders.length?'<p class="demo-note">Riwayat hanya tersimpan di browser ini. Tidak ada pengiriman sebenarnya.</p>'+orders.map(o=>`<article class="order-card"><h3>${o.id}</h3><p>${new Date(o.date).toLocaleString('id-ID')}</p><span class="product-label accent" style="position:static;display:inline-block">SIMULASI SELESAI</span><p>${o.items.map(i=>getProduct(i.id).name+' ('+i.size+') × '+i.qty).join('<br>')}</p><p><strong>${rupiah(o.total)}</strong> · ${o.method}</p></article>`).join(''):showEmpty('box','Belum ada pesanan','Lakukan checkout demo untuk membuat pesanan pertama.'))+'</div>';openPanel('orders')}
 const info={
 shipping:['Pengiriman & retur','<h3>Pengiriman (konsep)</h3><p>Rencana layanan: pengiriman seluruh Indonesia dengan estimasi ongkir demo Rp20.000, gratis ongkir untuk subtotal minimal Rp750.000.</p><h3>Retur (konsep)</h3><p>Kebijakan awal: penukaran ukuran dalam 7 hari sejak barang diterima, dengan ketentuan produk belum digunakan dan tag masih lengkap. Belum berlaku di demo ini.</p>'],
-sizes:['Panduan ukuran','<h3>Atasan & outerwear</h3><p>Ukur lebar pakaian dari ketiak ke ketiak pada permukaan datar.</p>'+sizeGuide(products[0])+'<h3>Bawahan</h3>'+sizeGuide(products[3])+'<h3>Aksesori</h3>'+sizeGuide(products[5])+'<p>Ukuran bersifat estimasi katalog konsep, bukan spesifikasi barang fisik.</p>'],
+sizes:['Panduan ukuran',Object.values(garmentRegistry).map(entry=>'<h3>'+entry.name+'</h3>'+sizeGuide(getProduct(entry.ids[0]))).join('')+'<p>Chart estimasi konsep.</p>'],
 faq:['FAQ','<h3>Apakah ARKAVAN sudah menjual produk?</h3><p>Belum. ARKAVAN adalah konsep brand dan semua produk adalah contoh katalog.</p><h3>Bagaimana cara membeli?</h3><p>Pilih produk, ukuran, masukkan ke keranjang, lalu lakukan checkout simulasi.</p><h3>Apakah pembayaran sungguhan?</h3><p>Tidak. Semua metode pembayaran adalah simulasi dan tidak meminta informasi kartu atau rekening.</p><h3>Di mana pesanan saya?</h3><p>Buka Riwayat pesanan demo melalui menu Help pada footer.</p>'],
 privacy:['Privasi & demo','<p>ARKAVAN merupakan prototipe e-commerce. Gunakan data fiktif saat menguji checkout dan newsletter. Alamat, nama serta kontak tidak disimpan dalam riwayat order. Keranjang, wishlist, dan ringkasan pesanan demo disimpan secara lokal di browser.</p><p>Belum ada database pelanggan, payment gateway, inventori sungguhan, ataupun layanan logistik yang terintegrasi.</p>']
 };
