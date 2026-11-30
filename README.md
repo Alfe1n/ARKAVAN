@@ -1,4 +1,13 @@
 # ARKAVAN — Urban Essentials
+
+## V5.8 · Mode foto dan Eco
+
+Katalog menampilkan foto saat dibuka. Pilih **Live 3D** untuk memutar pakaian atau **Virtual Try-On** untuk melihatnya pada mannequin. Tombol **Eco** di Studio dan detail produk mengatur resolusi, tekstur, bayangan dan cache. Preferensi tersimpan di browser. Setelah keluar dari Studio, pilihan produk, ukuran, dan kalkulator tetap tersedia. Buka lagi salah satu mode 3D untuk memuat preview.
+
+Untuk menjalankan storefront, gunakan `python -m http.server 8473 --bind 127.0.0.1 --directory dist`. Untuk mengubah sumber viewer, jalankan `npm ci` lalu `npm run build:viewer`. Seusai regenerasi GLB, jalankan `npm run optimize:assets`. Aset siap pakai tersimpan di `dist`.
+
+Lihat [benchmark browser dan stress test](docs/v58-benchmark.md) serta [hasil per aset dan pemeriksaan siluet](docs/v58-assets.md).
+
 ARKAVAN V5.5 memuat 24 desain pakaian dan satu aksesori, dengan 73 SKU, tiga campaign, Live 3D, Smart Size Calculator, dan Virtual Try-On. Lihat [arsitektur, matriks per produk, screenshot dan cara menjalankan pengujian](docs/garment-library-v55.md).
 
 Bagian berikut menyimpan riwayat desain awal dan proof of concept.

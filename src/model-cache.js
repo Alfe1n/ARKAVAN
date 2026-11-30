@@ -1,47 +1,90 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { configureModelLoader } from './mesh-codec.js';
 
-// The cache holds CPU-side originals for the finite catalogue. Every viewer owns
-// mutable geometry, material and GPU textures. Only decoded image sources are shared.
-const files = new Map();
-const originals = new Map();
-function retain(key) {
-  const value=files.get(key);
-  files.delete(key);
-  files.set(key,value);
-  if (files.size>6) {
-    const oldest=files.keys().next().value;
-    files.delete(oldest);
-    originals.delete(oldest);
-  }
-  return value;
+// Only encoded bytes may outlive a scene. A parsed mesh (and each decoded image)
+// belongs exclusively to the single preview using it.
+const files=new Map();
+const MAX_FILES=2, MAX_BYTES=768*1024;
+let retained=0;
+let decoding=Promise.resolve();
+export function clearModelCache() {
+  files.clear();
+  retained=0;
 }
-export async function modelBytes(asset, signal) {
-  if (!files.has(asset)) {
-    const response = await fetch(new URL('assets/' + asset, import.meta.url), {signal});
-    if (!response.ok) throw new Error('Model unavailable');
-    const buffer = await response.arrayBuffer();
-    signal.throwIfAborted();
-    files.set(asset, buffer);
-  }
-  return retain(asset);
-}
-export async function cloneModel(asset, signal) {
-  const bytes = await modelBytes(asset, signal);
-  if (!originals.has(asset)) {
-    const decoding = new GLTFLoader().parseAsync(bytes, '').then(gltf=>gltf.scene);
-    originals.set(asset, decoding);
-    decoding.catch(()=>{ if (originals.get(asset)===decoding) { originals.delete(asset); files.delete(asset); } });
-  }
-  const base = await originals.get(asset);
+window.addEventListener('arkavan:trim-models',clearModelCache);
+export async function modelBytes(asset,signal,eco=false) {
   signal.throwIfAborted();
-  const result = base.clone(true);
-  result.traverse(mesh=>{
-    if (!mesh.isMesh) return;
-    mesh.geometry = mesh.geometry.clone();
-    mesh.material = mesh.material.clone();
-    for (const [key,value] of Object.entries(mesh.material)) {
-      if (value?.isTexture) mesh.material[key] = value.clone();
+  if (eco) clearModelCache();
+  const hit=files.get(asset);
+  if (hit) {
+    files.delete(asset);
+    files.set(asset,hit);
+    return hit;
+  }
+  const response=await fetch(new URL('assets/'+asset,import.meta.url),{signal,cache:'no-store'});
+  if (!response.ok) throw new Error('Model unavailable');
+  const bytes=await response.arrayBuffer();
+  signal.throwIfAborted();
+  if (!eco && bytes.byteLength<=MAX_BYTES) {
+    retained-=files.get(asset)?.byteLength ?? 0;
+    files.delete(asset);
+    files.set(asset,bytes);
+    retained+=bytes.byteLength;
+    while (files.size>MAX_FILES || retained>MAX_BYTES) {
+      const key=files.keys().next().value;
+      retained-=files.get(key).byteLength;
+      files.delete(key);
     }
+  }
+  return bytes;
+}
+
+export function releaseScene(scene) {
+  const textures=new Set(), materials=new Set(), geometries=new Set(), images=new Set();
+  scene.traverse(object=>{
+    if (object.geometry) geometries.add(object.geometry);
+    object.shadow?.dispose();
+    if (object.material) for (const material of [].concat(object.material)) materials.add(material);
   });
-  return result;
+  for (const material of materials) {
+    for (const texture of Object.values(material)) if (texture?.isTexture) textures.add(texture);
+    material.dispose();
+  }
+  for (const geometry of geometries) geometry.dispose();
+  for (const texture of textures) {
+    images.add(texture.source.data);
+    texture.dispose();
+  }
+  for (const image of images) image?.close?.();
+  scene.clear();
+}
+
+export async function loadModel(bytes,signal,eco) {
+  // A native GLB parse already in progress cannot be interrupted. Drain it before
+  // starting the next one, discard stale results, and never enqueue an obsolete fetch.
+  await decoding;
+  signal.throwIfAborted();
+  const loader=configureModelLoader(new GLTFLoader());
+  if (eco) loader.register(parser=>({
+    name:'ARKAVAN_eco_textures',
+    beforeRoot() {
+      for (const material of parser.json.materials ?? []) delete material.normalTexture;
+      if (parser.textureLoader.isImageBitmapLoader) {
+        parser.textureLoader.setOptions({...parser.textureLoader.options,resizeWidth:64,resizeHeight:64});
+      } else {
+        // HTMLImageElement-only loaders cannot request a smaller decoded bitmap.
+        for (const material of parser.json.materials ?? []) {
+          if (material.pbrMetallicRoughness) delete material.pbrMetallicRoughness.baseColorTexture;
+        }
+      }
+    }
+  }));
+  const parse=loader.parseAsync(bytes,'');
+  decoding=parse.then(()=>{},()=>{});
+  const {scene}=await parse;
+  if (signal.aborted) {
+    releaseScene(scene);
+    signal.throwIfAborted();
+  }
+  return scene;
 }

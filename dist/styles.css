@@ -187,3 +187,6 @@ dialog{border:0;padding:0;background:var(--paper);color:var(--ink);max-width:100
   .catalog-facets{display:grid;grid-template-columns:1fr 1fr}
   .catalog-facets select{width:100%}
 }
+
+.config-mode,.media-switch{flex-wrap:wrap}
+button[data-eco][aria-pressed=true]{background:var(--accent);color:var(--ink)}

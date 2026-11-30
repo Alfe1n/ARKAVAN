@@ -1,4 +1,4 @@
-import { cloneModel } from './model-cache.js';
+import { loadModel, modelBytes } from './model-cache.js';
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -15,8 +15,8 @@ export function mannequinY(y, heightCm) {
   return y + delta * fraction;
 }
 
-export async function createMannequin(signal) {
-  const model = await cloneModel('studio-mannequin.glb', signal);
+export async function createMannequin(signal,eco) {
+  const model = await loadModel(await modelBytes('studio-mannequin.glb',signal,eco),signal,eco);
   const mesh = model.getObjectByProperty('isMesh',true);
   mesh.castShadow = true;
   const geometry = mesh.geometry;

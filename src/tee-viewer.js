@@ -3,8 +3,9 @@ import {
   VSMShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   Spherical, Vector3, WebGLRenderer
 } from 'three';
+import { decodeMeshViews } from './mesh-codec.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { cloneModel, modelBytes } from './model-cache.js';
+import { loadModel, modelBytes, releaseScene } from './model-cache.js';
 import { bindLibraryTop } from './top-library-fit.js';
 import { OutfitLayers, gradeRatios } from './outfit-layers.js';
 import { bindOuterwear } from './outerwear-fit.js';
@@ -13,47 +14,43 @@ import { bindLowerOrCap } from './accessory-bottom-fit.js';
 const fitters = {top:bindLibraryTop,outerwear:bindOuterwear,bottom:bindLowerOrCap,cap:bindLowerOrCap};
 import { mountSoftwareGarment } from './software-viewer.js';
 
-function releaseScene(scene) {
-  const textures = new Set();
-  const materials = new Set();
-  scene.traverse(object => {
-    object.geometry?.dispose();
-    if (object.shadow) object.shadow.dispose();
-    if (object.material) {
-      for (const material of [].concat(object.material)) materials.add(material);
-    }
-  });
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value?.isTexture) textures.add(value);
-    }
-    material.dispose();
-  }
-  for (const texture of textures) {
-    texture.dispose();
-  }
+// Hand off the same device context across consecutive models in one studio.
+// An explicit exit, failed load or quality change destroys any pending handoff.
+let handoff;
+function destroyRenderer(renderer) {
+  renderer.dispose();
+  renderer.forceContextLoss();
+  renderer.domElement.remove();
+  renderer.domElement.width=renderer.domElement.height=1;
 }
+function clearHandoff() {
+  if (handoff) destroyRenderer(handoff.renderer);
+  handoff=null;
+}
+window.addEventListener('arkavan:trim-models',clearHandoff);
 
-export async function mountGarment(host, { signal, hex, onContextLost, entry, autoRotate=true, fitting=null }) {
+export async function mountGarment(host, { signal, hex, onContextLost, entry, autoRotate=false, fitting=null, eco=false }) {
   if (!entry?.asset) throw new Error('Unknown garment model');
-  const data = await modelBytes(entry.asset, signal);
+  const data = await modelBytes(entry.asset, signal, eco);
   signal.throwIfAborted();
   // Reuse the negotiated context for WebGLRenderer; if unavailable the same
   // asset is genuinely rendered in 3D by the CPU compatibility renderer.
-  const webglCanvas = document.createElement('canvas');
-  let context;
-  try { context = webglCanvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'low-power'}); } catch {}
-  if (!context && fitting) throw new Error('Try-On requires WebGL2');
-  if (!context) return mountSoftwareGarment(host,data,{signal,hex,autoRotate,entry});
-  const garment = await cloneModel(entry.asset, signal);
-  if (signal.aborted) {
-    releaseScene(garment);
-    signal.throwIfAborted();
+  if (handoff && (handoff.eco!==eco || handoff.renderer.getContext().isContextLost())) clearHandoff();
+  let renderer=handoff?.renderer;
+  handoff=null;
+  const webglCanvas = renderer?.domElement ?? document.createElement('canvas');
+  let context=renderer?.getContext();
+  if (!context) {
+    try {context=webglCanvas.getContext('webgl2',{alpha:true,antialias:!eco,powerPreference:'low-power'});} catch {}
   }
-
+  if (!context && fitting) throw new Error('Try-On requires WebGL2');
+  if (!context) {
+    const raw=await decodeMeshViews(data,signal);
+    signal.throwIfAborted();
+    return mountSoftwareGarment(host,raw,{signal,hex,autoRotate,entry,eco});
+  }
   const scene = new Scene();
-  scene.add(garment);
-  let renderer, controls, observer, visibility;
+  let controls, observer, visibility;
   let frame = 0, previous = 0, inView = true, fitDistance = 4;
   let disposed = false;
   function dispose() {
@@ -69,8 +66,14 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     if (renderer) {
       renderer.domElement.removeEventListener('webglcontextlost', lost);
       renderer.domElement.remove();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      if (signal.reason==='replace-model' && !context.isContextLost()) {
+        renderer.renderLists.dispose();
+        renderer.info.reset();
+        clearHandoff();
+        handoff={renderer,eco};
+      } else destroyRenderer(renderer);
+    } else {
+      context.getExtension('WEBGL_lose_context')?.loseContext();
     }
   }
   function lost(event) {
@@ -91,10 +94,14 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     if (controls.autoRotate) invalidate();
   }
 
+  signal.addEventListener('abort', dispose, { once:true });
   try {
-    renderer = new WebGLRenderer({ canvas:webglCanvas, context, alpha:true, antialias:true, powerPreference:'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.shadowMap.enabled = true;
+    const garment=await loadModel(data,signal,eco);
+    if (signal.aborted) {releaseScene(garment);signal.throwIfAborted();}
+    scene.add(garment);
+    renderer ??= new WebGLRenderer({ canvas:webglCanvas, context, alpha:true, antialias:!eco, powerPreference:'low-power' });
+    renderer.setPixelRatio(eco ? Math.min(window.devicePixelRatio || 1, .75) : Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.shadowMap.enabled = !eco;
     renderer.shadowMap.type = VSMShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
@@ -109,14 +116,15 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     controls.maxPolarAngle = Math.PI * 0.77;
     controls.autoRotateSpeed = 0.9;
 
-    let updateFit, framingHeight = fitting?.profile.height;
+    let floor, updateFit, framingHeight = fitting?.profile.height;
     const bounds = new Box3().setFromObject(garment);
     const size = bounds.getSize(new Vector3());
     const scale = 2 / size.y;
     if (fitting) {
       const { createMannequin } = await import('./mannequin.js');
       signal.throwIfAborted();
-      const body = await createMannequin(signal);
+      const body = await createMannequin(signal,eco);
+      if (signal.aborted) {releaseScene(body.mesh);signal.throwIfAborted();}
       const physicalScene = new Group();
       scene.add(physicalScene);
       const outfit = new OutfitLayers();
@@ -134,7 +142,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
         if (previousProfile && (profile.height > framingHeight + 3 || profile.height < framingHeight - 15)) {
           framingHeight = profile.height;
           physicalScene.position.y = -framingHeight / 200;
-          floor.position.y = physicalScene.position.y - 0.001;
+          if (floor) floor.position.y = physicalScene.position.y - 0.001;
           resize();
         }
         previousProfile = profile;
@@ -170,24 +178,26 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     }
     setColor(hex);
     scene.add(new HemisphereLight(0xffffff, 0xb0aaa0, 1.4));
-    scene.add(new AmbientLight(0xffffff, 0.35));
+    if (!eco) scene.add(new AmbientLight(0xffffff, 0.35));
     const key = new DirectionalLight(0xfff6e9, 2.35);
     key.position.set(-3.5, 5.5, 4);
-    key.castShadow = true;
+    key.castShadow = !eco;
     key.shadow.mapSize.set(256, 256);
     key.shadow.radius = 5;
     key.shadow.blurSamples = 12;
     Object.assign(key.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3 });
     key.shadow.normalBias = 0.01;
     scene.add(key);
+    if (!eco) {
     const rim = new DirectionalLight(0xe2e9f3, 1.5);
     rim.position.set(2, 2.5, -3);
     scene.add(rim);
-    const floor = new Mesh(new PlaneGeometry(32, 32), new ShadowMaterial({ opacity: 0.11 }));
+    floor = new Mesh(new PlaneGeometry(32, 32), new ShadowMaterial({ opacity: 0.11 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = fitting ? -fitting.profile.height / 200 - 0.001 : -1.18;
     floor.receiveShadow = true;
     scene.add(floor);
+    }
 
     function reset() {
       camera.position.set(0, 0.07, 1).normalize().multiplyScalar(fitDistance);
@@ -227,17 +237,16 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       else if (event.key === '-') zoom(1 / 0.84);
       else return;
       event.preventDefault();
-    });
+    },{signal});
     resize();
     reset();
-    controls.autoRotate = autoRotate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    controls.autoRotate = autoRotate && !eco && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     controls.addEventListener('change', invalidate);
     observer = new ResizeObserver(resize);
     observer.observe(host);
     visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; invalidate(); });
     visibility.observe(host);
     document.addEventListener('visibilitychange', invalidate);
-    signal.addEventListener('abort', dispose, { once: true });
     renderer.render(scene, camera);
     function setView(view) {
       const positions={front:[0,.07,1],side:[1,.07,0],back:[0,.07,-1],angle:[.68,.09,1]};

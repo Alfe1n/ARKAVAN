@@ -149,6 +149,14 @@ def produce(key,image,colors,palette,out):
         framed.save(out/f"{key}-{slug}.webp",quality=84,method=6)
 
 
+def build_thumb(key, photo, assets):
+    target=assets/"thumbs"
+    target.mkdir(exist_ok=True)
+    with Image.open(photo) as thumb:
+        thumb.thumbnail((80,100),Image.Resampling.LANCZOS)
+        thumb.save(target/(key+".webp"),quality=76,method=6)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive",type=Path)
@@ -156,6 +164,7 @@ def main():
     args = parser.parse_args()
     out = ROOT/"dist"/"assets"/"catalog"
     out.mkdir(parents=True,exist_ok=True)
+    build_thumb("cap",out.parent/"cap-sand.webp",out.parent)
     registry = load_registry()
     with ZipFile(args.archive) as archive:
         for key in args.keys or PHOTOS:
@@ -166,6 +175,8 @@ def main():
                 image = Image.open(BytesIO(input_file.read())).convert("RGB")
             colors = registry["colors"][key]
             produce(key,image,colors,registry["palette"],out)
+            first=colors[0].lower().replace(" ","-")
+            build_thumb(key,out/f"{key}-{first}.webp",out.parent)
             print(key,":",", ".join(colors),flush=True)
 
 

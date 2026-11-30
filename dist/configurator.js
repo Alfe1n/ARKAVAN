@@ -5,8 +5,8 @@
   if (!root) return;
   const groups = garmentRegistry;
   const groupOf = id => Object.keys(groups).find(key => groups[key].ids.includes(id));
-  const state = { group: 'tee', id: 'tee-black', size: null, qty: 1, mode: '3d', view: 'front' };
-  let request = null, session = null, started = false;
+  const state = { group: 'tee', id: 'tee-black', size: null, qty: 1, mode: 'photo', view: 'front' };
+  let request = null, session = null;
   const find = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const p = () => getProduct(state.id);
@@ -63,11 +63,18 @@
     fitFrame = requestAnimationFrame(()=>session?.updateFit?.(profile, previewSize()));
   }
   $('fit-panel').addEventListener('input', refreshFit);
+  let modelFilterKey;
   function renderModels() {
     const query=$('model-query').value.trim().toLowerCase(), category=$('model-category').value;
+    const filterKey=JSON.stringify([category,query]);
+    if (filterKey===modelFilterKey) {
+      press('[data-studio-model]','studioModel',state.group);
+      return;
+    }
+    modelFilterKey=filterKey;
     const matches=Object.values(groups).filter(g=>(!category || g.category===category) &&
       [g.name,...g.ids.map(id=>getProduct(id).color)].join(' ').toLowerCase().includes(query));
-    $('config-models').innerHTML = matches.map(g=>`<button type="button" class="config-model-option" data-studio-model="${g.key}" aria-pressed="${g.key===state.group}"><img loading="lazy" src="assets/${g.image}" alt=""><span>${g.name}<small>${Object.keys(g.chart).join(' · ')}</small></span></button>`).join('') || '<p>Tidak ada produk yang cocok.</p>';
+    $('config-models').innerHTML = matches.map(g=>`<button type="button" class="config-model-option" data-studio-model="${g.key}" aria-pressed="${g.key===state.group}"><img loading="lazy" decoding="async" src="assets/thumbs/${g.key}.webp" alt=""><span>${g.name}<small>${Object.keys(g.chart).join(' · ')}</small></span></button>`).join('') || '<p>Tidak ada produk yang cocok.</p>';
   }
   $('model-query').addEventListener('input',renderModels);
   $('model-category').addEventListener('change',renderModels);
@@ -105,8 +112,9 @@
     $('config-status').textContent = message;
     all('[data-studio-view], [data-studio-camera]').forEach(btn => btn.disabled = status !== 'ready');
   }
-  function stop() {
-    request?.abort();
+  function stop(replaceModel=false) {
+    if (releasePreview===photoMode) releasePreview=null;
+    request?.abort(replaceModel ? 'replace-model' : undefined);
     request = null;
     session = null;
   }
@@ -115,12 +123,13 @@
     find('[data-studio-camera="rotate"]').setAttribute('aria-pressed', String(!!session?.rotating()));
   }
   async function load3D(mode = '3d') {
-    started = true;
-    if (mode !== state.mode) stop();
+
+    if (mode !== state.mode) stop(mode!=='photo');
     state.mode = mode;
 
     refreshFit();
     if (request) return;
+    claimPreview(photoMode);
     const active = new AbortController();
     request = active;
     state.view = 'front';
@@ -128,6 +137,7 @@
     function fallback() {
       if (request !== active) return;
       stop();
+      trimAssets();
       if (mode === 'tryon') {
         setVisualState('error', 'Virtual Try-On belum tersedia di perangkat ini. Gunakan Foto atau Live 3D.');
         return;
@@ -138,7 +148,7 @@
       const { mountGarment } = await import('./tee-viewer.min.js');
       if (active.signal.aborted) return;
       const loaded = await mountGarment($('config-stage'), {
-        signal: active.signal,
+        signal: active.signal, eco:ecoMode,
         entry: currentEntry(),
         fitting: mode === 'tryon' ? {profile, size:previewSize()} : null,
         hex: p().hex,
@@ -154,12 +164,13 @@
       $('config-stage').querySelector('canvas')?.addEventListener('pointerdown', () => {
         state.view = '';
         updateCameraState();
-      });
+      },{signal:active.signal});
     } catch { fallback(); }
   }
   function photoMode() {
-    started = true;
+
     state.mode = 'photo';
+    trimAssets();
 
     stop();
     setVisualState('photo', 'Mode foto katalog. Pilih Live 3D untuk kembali.');
@@ -169,13 +180,13 @@
     const nextGroup = groupOf(id);
     if (!nextGroup) return;
     const changedModel = nextGroup !== state.group;
-    if (changedModel) stop();
+    if (changedModel) stop(true);
     if (changedModel) compareSize = null;
     state.group = nextGroup;
     state.id = id;
     if (!keepSize || !p().sizes.includes(state.size)) state.size = null;
     renderConfiguration();
-    if (load && state.mode !== 'photo' && started) {
+    if (load && state.mode !== 'photo') {
       if (session && !changedModel) {
         session.setColor(p().hex);
         $('config-status').textContent = (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°';
@@ -284,6 +295,7 @@
     if (!button) return;
     const d=button.dataset;
     if (d.findSize) {
+      leavePreview();
       calcId=d.findSize;
       $('fit-product').textContent=getProduct(calcId).name+' · '+getProduct(calcId).color;
       $('fit-modal-slot').append($('fit-panel'));
@@ -302,7 +314,7 @@
     } else if (button.id==='fit-calculate') refreshFit();
     else if (d.compare) {
       compareSize=d.compare;
-      if (state.mode!=='tryon') load3D('tryon');
+      if (state.mode==='3d') load3D('tryon');
       refreshFit();
     } else if (button.id==='fit-preview') {
       const id=calcId || state.id;
@@ -325,11 +337,14 @@
     }
   });
   renderConfiguration();
-  // Defer the 3D bundle and model until the configurator is visible or explicitly opened.
-  const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
-    observer.disconnect();
-    if (!started) load3D();
-  }, {threshold:.12});
-  observer.observe($('config-visual'));
+  syncEcoControls();
+  window.addEventListener('arkavan:quality',()=>{
+    if (!request) return;
+    stop();load3D(state.mode);
+  });
+  // Keep the configurator state while releasing a preview outside the whole
+  // studio. The controls below the viewport still belong to the studio on mobile.
+  new IntersectionObserver(([entry])=>{
+    if (!entry.isIntersecting && releasePreview===photoMode) leavePreview();
+  }).observe(root);
 })();

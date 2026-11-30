@@ -2,12 +2,14 @@
   "name": "arkavan-storefront",
   "private": true,
   "scripts": {
-    "build:viewer": "esbuild src/tee-viewer.js --bundle --format=esm --target=es2020 --minify --legal-comments=eof --outfile=dist/tee-viewer.min.js"
+    "build:viewer": "esbuild src/tee-viewer.js --bundle --format=esm --target=es2020 --minify --legal-comments=eof --outfile=dist/tee-viewer.min.js",
+    "optimize:assets": "node tools/optimize_glb.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "meshoptimizer": "0.24.0"
   }
 }

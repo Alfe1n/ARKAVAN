@@ -43,7 +43,7 @@ function readMesh(data) {
   }
   return {position,normal,indices,materials,colors,width:(upper[0]-lower[0])*scale,depth:(upper[2]-lower[2])*scale};
 }
-export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true,entry}) {
+export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=false,entry,eco=false}) {
   signal.throwIfAborted();
   const mesh=readMesh(data);
   const canvas=document.createElement('canvas');
@@ -57,7 +57,7 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true,ent
   const {position,normal,indices}=mesh, count=position.length/3;
   const xs=new Float32Array(count),ys=new Float32Array(count),zs=new Float32Array(count),shades=new Float32Array(count),reverseShade=new Float32Array(count);
   let width=1,height=1,image,depthBuffer,fit=4,distance=4,yaw=0,pitch=.07;
-  let color=[65,65,62],frame=0,last=0,disposed=false,visible=true,rotate=autoRotate&&!matchMedia('(prefers-reduced-motion: reduce)').matches,drag=new Map(),pinch=0;
+  let color=[65,65,62],frame=0,last=0,disposed=false,visible=true,rotate=autoRotate&&!eco&&!matchMedia('(prefers-reduced-motion: reduce)').matches,drag=new Map(),pinch=0;
   let grading=[1,1,1];
   function updateFit(_,size){grading=gradeRatios(entry,size);invalidate()}
   function setColor(value){
@@ -132,8 +132,9 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true,ent
   }
   function resize(){
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
-    const zoomRatio=distance/fit, scale=Math.min(1,610/Math.max(w,h));
+    const zoomRatio=distance/fit, scale=Math.min(1,(eco?320:480)/Math.max(w,h));
     width=Math.max(1,Math.round(w*scale));height=Math.max(1,Math.round(h*scale));
+    if (image && canvas.width===width && canvas.height===height) return;
     canvas.width=width;canvas.height=height;
     image=ctx.createImageData(width,height);depthBuffer=new Float32Array(width*height);
     fit=1.16*Math.max(1,mesh.width/(2*w/h))/Math.tan(16*RAD)+mesh.depth/2;
@@ -165,7 +166,7 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=true,ent
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);
   const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;invalidate()});intersection.observe(host);
   document.addEventListener('visibilitychange',invalidate);
-  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);resizeObserver.disconnect();intersection.disconnect();document.removeEventListener('visibilitychange',invalidate);canvas.remove()}
+  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);resizeObserver.disconnect();intersection.disconnect();document.removeEventListener('visibilitychange',invalidate);canvas.remove();canvas.width=canvas.height=1;image=null;depthBuffer=null;drag.clear()}
   signal.addEventListener('abort',dispose,{once:true});
   resize();reset();setColor(hex);invalidate();
   return {setColor,zoom,reset,setView,updateFit,rotating:()=>rotate,toggleRotation(){rotate=!rotate;last=0;invalidate()},compatibility:true};

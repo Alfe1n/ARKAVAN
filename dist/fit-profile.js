@@ -4,7 +4,7 @@
 const garmentRegistry = {
   tee: {
     key:'tee', name:'Core Oversized Tee', category:'Atasan', fitType:'top',
-    ids:['tee-black','tee-ivory'], image:'tee-black.webp', asset:'core-tee.glb',
+    ids:['tee-black','tee-ivory'], image:'catalog/tee-washed-black.webp', asset:'core-tee.glb',
     material:{name:'Cotton combed 24s', roughness:0.91},
     landmarks:['neck','shoulder','underarm','hem','sleeveOpening'], collision:{zones:['torso','upperArms'],clearanceCm:0.45},
     chart:{
@@ -14,7 +14,7 @@ const garmentRegistry = {
   },
   hoodie: {
     key:'hoodie', name:'District Hoodie', category:'Outerwear', fitType:'outerwear',
-    ids:['hoodie-olive'], image:'hoodie-olive.webp', asset:'district-hoodie.glb',
+    ids:['hoodie-olive'], image:'catalog/hoodie-military-olive.webp', asset:'district-hoodie.glb',
     material:{name:'Cotton fleece',roughness:0.96},
     landmarks:['neck','hood','shoulder','elbow','wrist','hem'], collision:{zones:['head','torso','arms'],clearanceCm:0.8},
     chart:{
@@ -24,7 +24,7 @@ const garmentRegistry = {
   },
   jacket: {
     key:'jacket', name:'Form Utility Jacket', category:'Outerwear', fitType:'outerwear',
-    ids:['jacket-charcoal'], image:'jacket-charcoal.webp', asset:'form-jacket.glb',
+    ids:['jacket-charcoal'], image:'catalog/jacket-charcoal.webp', asset:'form-jacket.glb',
     material:{name:'Cotton canvas',roughness:0.89},
     landmarks:['collar','shoulder','elbow','wrist','zip','hem'], collision:{zones:['torso','arms'],clearanceCm:0.65},
     chart:{
@@ -34,7 +34,7 @@ const garmentRegistry = {
   },
   cargo: {
     key:'cargo', name:'Transit Cargo Pants', category:'Bawahan', fitType:'bottom',
-    ids:['cargo-black'], image:'cargo-black.webp', asset:'cargo-pants.glb',
+    ids:['cargo-black'], image:'catalog/cargo-washed-black.webp', asset:'cargo-pants.glb',
     material:{name:'Cotton twill',roughness:0.92},
     landmarks:['waist','hip','crotch','knee','ankle'], collision:{zones:['pelvis','thighs','calves'],clearanceCm:0.55},
     chart:{

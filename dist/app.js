@@ -1,10 +1,10 @@
 'use strict';
 const products = buildCatalog([
-{id:'tee-black',name:'Core Oversized Tee',category:'Atasan',color:'Washed Black',hex:'#41413e',price:249000,old:289000,img:'tee-black.webp',label:'SIGNATURE',sizes:['S','M','L','XL'],material:'Cotton combed 24s',desc:'Kaos oversized berwarna hitam washed dengan bahu jatuh dan siluet relaxed. Fondasi wardrobe yang mudah dipadukan dari pagi sampai malam.',features:['Relaxed oversized fit','Ribbed crew neck','Care: cuci dingin, balik pakaian']},
-{id:'tee-ivory',name:'Core Oversized Tee',category:'Atasan',color:'Bone White',hex:'#eae6da',price:249000,img:'tee-ivory.webp',label:'DROP 01',sizes:['S','M','L','XL'],material:'Cotton combed 24s',desc:'Essentials dalam warna bone white. Potongan yang clean, bahu jatuh, dan tekstur katun untuk layering maupun dipakai sendiri.',features:['Relaxed oversized fit','Ribbed crew neck','Care: pisahkan warna terang']},
-{id:'hoodie-olive',name:'District Hoodie',category:'Outerwear',color:'Muted Olive',hex:'#687054',price:449000,img:'hoodie-olive.webp',label:'NEW',sizes:['S','M','L','XL'],material:'Cotton fleece',desc:'Hoodie pullover dengan siluet sedikit boxy, saku kanguru, dan warna olive yang understated. Untuk malam di kota atau hari yang santai.',features:['Boxy relaxed fit','Kangaroo pocket','Care: hindari pengering panas']},
-{id:'cargo-black',name:'Transit Cargo Pants',category:'Bawahan',color:'Jet Black',hex:'#262925',price:429000,img:'cargo-black.webp',label:'DROP 01',sizes:['S','M','L','XL'],material:'Cotton twill',desc:'Cargo pants dengan potongan straight-wide, saku praktis, dan konstruksi minimalis. Memberi ruang gerak tanpa mengorbankan karakter.',features:['Straight wide fit','Functional cargo pockets','Care: cuci dengan warna serupa']},
-{id:'jacket-charcoal',name:'Form Utility Jacket',category:'Outerwear',color:'Charcoal',hex:'#3d3f40',price:599000,old:649000,img:'jacket-charcoal.webp',label:'LIMITED DROP',sizes:['S','M','L','XL'],material:'Cotton canvas',desc:'Utility jacket dengan detail saku, ritsleting depan, dan siluet modern. Dirancang sebagai lapisan luar yang serbaguna.',features:['Relaxed fit','Zip front & utility pockets','Care: cuci lembut']},
+{id:'tee-black',name:'Core Oversized Tee',category:'Atasan',color:'Washed Black',hex:'#41413e',price:249000,old:289000,img:'catalog/tee-washed-black.webp',label:'SIGNATURE',sizes:['S','M','L','XL'],material:'Cotton combed 24s',desc:'Kaos oversized berwarna hitam washed dengan bahu jatuh dan siluet relaxed. Fondasi wardrobe yang mudah dipadukan dari pagi sampai malam.',features:['Relaxed oversized fit','Ribbed crew neck','Care: cuci dingin, balik pakaian']},
+{id:'tee-ivory',name:'Core Oversized Tee',category:'Atasan',color:'Bone White',hex:'#eae6da',price:249000,img:'catalog/tee-bone-white.webp',label:'DROP 01',sizes:['S','M','L','XL'],material:'Cotton combed 24s',desc:'Essentials dalam warna bone white. Potongan yang clean, bahu jatuh, dan tekstur katun untuk layering maupun dipakai sendiri.',features:['Relaxed oversized fit','Ribbed crew neck','Care: pisahkan warna terang']},
+{id:'hoodie-olive',name:'District Hoodie',category:'Outerwear',color:'Muted Olive',hex:'#687054',price:449000,img:'catalog/hoodie-military-olive.webp',label:'NEW',sizes:['S','M','L','XL'],material:'Cotton fleece',desc:'Hoodie pullover dengan siluet sedikit boxy, saku kanguru, dan warna olive yang understated. Untuk malam di kota atau hari yang santai.',features:['Boxy relaxed fit','Kangaroo pocket','Care: hindari pengering panas']},
+{id:'cargo-black',name:'Transit Cargo Pants',category:'Bawahan',color:'Jet Black',hex:'#262925',price:429000,img:'catalog/cargo-washed-black.webp',label:'DROP 01',sizes:['S','M','L','XL'],material:'Cotton twill',desc:'Cargo pants dengan potongan straight-wide, saku praktis, dan konstruksi minimalis. Memberi ruang gerak tanpa mengorbankan karakter.',features:['Straight wide fit','Functional cargo pockets','Care: cuci dengan warna serupa']},
+{id:'jacket-charcoal',name:'Form Utility Jacket',category:'Outerwear',color:'Charcoal',hex:'#3d3f40',price:599000,old:649000,img:'catalog/jacket-charcoal.webp',label:'LIMITED DROP',sizes:['S','M','L','XL'],material:'Cotton canvas',desc:'Utility jacket dengan detail saku, ritsleting depan, dan siluet modern. Dirancang sebagai lapisan luar yang serbaguna.',features:['Relaxed fit','Zip front & utility pockets','Care: cuci lembut']},
 {id:'cap-sand',name:'Field 6-Panel Cap',category:'Aksesori',color:'Sand',hex:'#ada189',price:159000,img:'cap-sand.webp',label:'NEW',sizes:['One Size'],material:'Cotton twill',desc:'Topi enam panel berwarna sand dengan curved brim. Aksesori sederhana yang melengkapi setiap kombinasi outfit.',features:['Adjustable back strap','One size fits most','Care: bersihkan dengan lap lembap']}
 ]);
 const categories=['Semua','Atasan','Outerwear','Bawahan','Aksesori'];
@@ -45,10 +45,17 @@ function filteredProducts() {
   if (sort==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
   return list;
 }
-function renderProducts(){renderTabs();const list=filteredProducts();$('products').innerHTML=list.map(p=>`
+const cardImages=new IntersectionObserver(entries=>{
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    target.src=target.dataset.src;
+    cardImages.unobserve(target);
+  }
+},{rootMargin:'180px'});
+function renderProducts(){cardImages.disconnect();renderTabs();const list=filteredProducts();$('products').innerHTML=list.map(p=>`
 <article class="product-card">
 <div class="product-image-wrap">
-<button class="product-open" data-product="${p.id}" aria-label="Lihat ${p.name} — ${p.color}"><img src="assets/${p.img}" alt="${p.name} warna ${p.color}" loading="lazy"></button>
+<button class="product-open" data-product="${p.id}" aria-label="Lihat ${p.name} — ${p.color}"><img data-src="assets/${p.img}" alt="${p.name} warna ${p.color}" loading="lazy" decoding="async"></button>
 <span class="product-label ${p.label==='NEW'?'accent':''}">${p.label}</span>
 <button class="heart-btn ${favorites.includes(p.id)?'active':''}" data-favorite="${p.id}" aria-pressed="${favorites.includes(p.id)}" aria-label="${favorites.includes(p.id)?'Hapus dari':'Tambahkan ke'} wishlist: ${p.name}">${svg('heart')}</button>
 <button class="quick-btn" data-product="${p.id}">Quick View ${svg('plus')}</button>
@@ -56,6 +63,7 @@ function renderProducts(){renderTabs();const list=filteredProducts();$('products
 <div class="product-meta"><h3><button data-product="${p.id}">${p.name}</button></h3><div class="price">${rupiah(p.price)}${p.old?'<span class="old-price">'+rupiah(p.old)+'</span>':''}</div></div>
 <p class="product-sub">${p.category} · ${p.material}</p>
 <div class="swatch-row"><span class="swatch" style="background:${p.hex}" aria-hidden="true"></span>${p.color}</div><div class="card-fit"><button data-live-studio="${p.id}">Live 3D</button><button data-open-studio="${p.id}">Try On</button><button data-find-size="${p.id}">Find My Size</button></div></article>`).join('');
+$('products').querySelectorAll('img[data-src]').forEach(img=>cardImages.observe(img));
 $('result-count').textContent=list.length+' desain'+(viewMode==='wishlist'?' · Wishlist':'');
 $('empty-products').hidden=!!list.length;$('reset-filter').hidden=category==='Semua'&&!query&&viewMode==='all'&&sort==='featured'&&!facetIds.some(id=>$(id).value)}
 function resetFilters(){facetIds.forEach(id=>$(id).value='');category='Semua';query='';sort='featured';viewMode='all';$('search-input').value='';$('sort').value='featured';renderProducts()}
@@ -91,6 +99,37 @@ function productInfo(p) {
   return `<p class="eyebrow"><span class="dot"></span> DROP 01 / ${p.category.toUpperCase()}</p><h2 id="product-title">${p.name}</h2><div class="detail-price">${rupiah(p.price)}${p.old?'<del>'+rupiah(p.old)+'</del>':''}</div><p>${p.desc}</p>${colorChoices(p)}<div class="size-heading"><strong>Ukuran: <span id="selected-size">${selectedSize||'Pilih ukuran'}</span></strong><button class="text-btn" id="size-guide-btn" aria-expanded="false">Panduan ukuran</button></div><div id="size-guide" class="detail-guide" hidden>Ukuran dalam cm (estimasi konsep).${sizeGuide(p)}</div><div class="sizes">${p.sizes.map(s=>'<button class="size-btn '+(s===selectedSize?'selected':'')+'" data-size="'+s+'" aria-pressed="'+(s===selectedSize)+'">'+s+'</button>').join('')}</div><button class="btn btn-dark detail-add" id="add-cart">${svg('bag')} Tambah ke keranjang</button>${modelIds.includes(p.id) ? `<button type="button" class="studio-detail-link" data-open-studio="${p.id}">${svg("box")} Try On</button><button type="button" class="studio-detail-link" data-find-size="${p.id}">Find My Size</button>` : ""}<ul class="detail-features">${p.features.map(f=>'<li>'+f+'</li>').join('')}</ul>`;
 }
 
+// Photo, calculator and commerce do not import the viewer bundle.
+let releasePreview=null;
+const lowMemoryDevice=navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory<=4);
+let ecoMode=read('arkavan-eco',Boolean(lowMemoryDevice));
+function trimAssets() {window.dispatchEvent(new Event('arkavan:trim-models'));}
+function leavePreview() {
+  const release=releasePreview;
+  releasePreview=null;
+  release?.();
+  trimAssets();
+}
+function claimPreview(release) {
+  if (releasePreview && releasePreview!==release) leavePreview();
+  releasePreview=release;
+}
+function syncEcoControls() {
+  document.querySelectorAll('[data-eco]').forEach(button=>button.setAttribute('aria-pressed',String(ecoMode)));
+}
+document.addEventListener('click',event=>{
+  if (!event.target.closest('[data-eco]')) return;
+  ecoMode=!ecoMode;
+  save('arkavan-eco',ecoMode);
+  syncEcoControls();
+  trimAssets();
+  if (viewerRequest) {stopViewer();selectMedia('3d');}
+  window.dispatchEvent(new Event('arkavan:quality'));
+});
+document.addEventListener('visibilitychange',()=>{if (document.hidden) leavePreview();});
+window.addEventListener('pagehide',leavePreview);
+function detailPhoto() {stopViewer();setMediaState('photo');}
+
 function mediaMarkup(p) {
   const photo = `<img class="product-photo" src="assets/${p.img}" alt="${p.name} — ${p.color}">`;
   if (!modelIds.includes(p.id)) return `<div class="detail-image">${photo}</div>`;
@@ -99,6 +138,7 @@ function mediaMarkup(p) {
     <div class="media-switch" role="group" aria-label="Tampilan produk">
       <button data-media="photo" aria-pressed="true">Foto</button>
       <button data-media="3d" aria-pressed="false">${svg('box')} Lihat 3D</button>
+      <button type="button" data-eco aria-pressed="${ecoMode}" title="Hemat memori dan daya rendering">Eco</button>
     </div>
     <p class="viewer-message" id="viewer-message" role="status"></p>
     <div class="studio-tools" id="studio-tools" hidden>
@@ -114,6 +154,7 @@ function mediaMarkup(p) {
 }
 
 function stopViewer() {
+  if (releasePreview===detailPhoto) releasePreview=null;
   viewerRequest?.abort();
   viewerRequest = null;
   viewer = null;
@@ -128,8 +169,9 @@ function setMediaState(state, message = '') {
   $('studio-tools').hidden = state !== 'ready';
 }
 async function selectMedia(mode) {
-  if (mode === 'photo') { stopViewer(); setMediaState('photo'); return; }
+  if (mode === 'photo') { detailPhoto(); trimAssets(); return; }
   if (viewerRequest) return;
+  claimPreview(detailPhoto);
   const request = new AbortController();
   viewerRequest = request;
   setMediaState('loading', 'Memuat model 3D…');
@@ -142,7 +184,7 @@ async function selectMedia(mode) {
     const { mountTee } = await import('./tee-viewer.min.js');
     if (request.signal.aborted) return;
     const session = await mountTee($('tee-stage'), {
-      signal: request.signal, hex: selectedProduct.hex, entry: entryForSku(selectedProduct.id), onContextLost: showFallback
+      signal: request.signal, eco:ecoMode, autoRotate:!ecoMode, hex: selectedProduct.hex, entry: entryForSku(selectedProduct.id), onContextLost: showFallback
     });
     if (request.signal.aborted) return;
     viewer = session;
@@ -171,7 +213,7 @@ function selectProductVariant(id) {
   viewer?.setColor(selectedProduct.hex);
 }
 function openProduct(id) {
-  stopViewer();
+  leavePreview();
   selectedProduct = getProduct(id);
   selectedSize = selectedProduct.sizes.length === 1 ? selectedProduct.sizes[0] : null;
   $('product-content').innerHTML = `<div class="detail">
@@ -182,11 +224,11 @@ function openProduct(id) {
   if (!productDialog.open) productDialog.showModal();
   document.body.style.overflow = 'hidden';
 }
-productDialog.addEventListener('close', () => { if (!productDialog.open) stopViewer(); });
+productDialog.addEventListener('close', () => { if (!productDialog.open && releasePreview===detailPhoto) leavePreview(); });
 
 function closeProduct(){if(productDialog.open)productDialog.close()}
 function panelHeader(title){return '<div class="panel-header"><h2 id="panel-title">'+title+'</h2><button class="icon-btn" data-close-panel aria-label="Tutup panel">'+svg('close')+'</button></div>'}
-function openPanel(mode){panelMode=mode;if(productDialog.open)productDialog.close();if(!panel.open)panel.showModal();document.body.style.overflow='hidden'}
+function openPanel(mode){leavePreview();panelMode=mode;if(productDialog.open)productDialog.close();if(!panel.open)panel.showModal();document.body.style.overflow='hidden'}
 function closePanel(){if(panel.open)panel.close()}
 function showEmpty(icon,title,copy){return '<div class="panel-empty">'+svg(icon)+'<h3>'+title+'</h3><p>'+copy+'</p><button class="btn btn-dark" data-continue>Lihat koleksi</button></div>'}
 function renderCart(){panelMode='cart';const sub=subtotal();$('panel-content').innerHTML=panelHeader('Keranjang ('+totalCount()+')')+(cart.length?`
