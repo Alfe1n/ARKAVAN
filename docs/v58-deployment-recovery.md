@@ -41,3 +41,29 @@ Pada pengujian historis V5.8 Standard, backing store setelah kembali ke Foto ber
 4. Setelah V5.8 tayang, jalankan regresi browser dengan profil bersih, cek hash aset terhadap build, dan audit performa pada lima viewport serta putaran 50/100/200. Catat metrik aktual dan sumber pengukuran. Jadikan hasil produksi sebagai baseline sebelum memulai Mix & Match Outfit.
 
 Satu-satunya file yang ditambahkan pada pemeriksaan ini adalah laporan ini. Bukti sesi yang dapat dibagikan adalah status operasi, versi Sites, hash commit, hasil build, serta laporan benchmark historis.
+
+## Phase 2 · Pemeriksaan Chrome terautentikasi
+
+Pemeriksaan lanjutan pada 2 Desember 2026 (WIB). Chrome menampilkan situs produksi ARKAVAN pada URL asli dan Studio masih menampilkan Foto, Live 3D, dan Virtual Try-On tanpa tombol Eco. Versi publik yang teramati tetap V5.5. Tidak ada publikasi atau perubahan konfigurasi hosting pada tahap ini.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Sesi Chrome | Jalur browser Chrome terintegrasi tidak tersedia. Computer Use Windows berhasil mengakses Chrome yang sudah terbuka dan memverifikasi bahwa ChatGPT di Chrome sedang login. |
+| Pencarian obrolan | Pencarian global ChatGPT untuk ARKAVAN menampilkan “Tidak ada hasil”. |
+| Pencarian Pustaka | Pencarian ARKAVAN menampilkan “Sebagian hasil pencarian tidak dapat dimuat”. Percobaan ulang melalui tombol “Coba lagi” menghasilkan pesan yang sama. Hasil tersebut tidak memastikan bahwa proyek tidak ada pada akun. |
+| Peran dan kontrol publikasi | Menu profil yang diperiksa tidak menampilkan pengalih workspace. Halaman pengelolaan Sites untuk proyek asli belum ditemukan, sehingga peran owner/editor, repo binding dan kontrol Publish belum terverifikasi. Operasi API tulis yang sudah gagal tidak diulang. |
+| Artefak kandidat | HEAD GitHub sebelum pembaruan laporan adalah `361c4da`. Diff antara HEAD dan `5e000b2` hanya berisi dokumentasi. Arsip Git kandidat memuat 140 file `dist/`, termasuk 26 GLB. Perbandingan dengan checkout Windows menemukan perbedaan akhir baris saja pada tiga berkas JS. Untuk verifikasi produksi, catat SHA-256 dari artefak yang benar-benar diunggah. |
+| Rollback dan verifikasi V5.8 | Versi Sites 6 masih menjadi kandidat rollback yang tercatat. Aksi penerbitan ulang belum terverifikasi di antarmuka pemilik. Uji hash publik, regresi dan performa V5.8 menunggu rilis. |
+
+**Tindakan pemilik.** Di Chrome, buka ChatGPT dengan akun dan workspace tempat proyek tersebut pertama kali diterbitkan. Buka obrolan penerbitan ARKAVAN atau kartu situs di Pustaka jika tersedia. Buka halaman pengelolaan proyek dan pastikan URL aktifnya `arkavan-studio.coatedvanilla3.chatgpt.site` serta riwayatnya menampilkan versi 6. Kirim tautan obrolan asli atau halaman pengelolaan proyek. Jika akun yang sedang dipakai berbeda, gunakan profil Chrome yang sudah login ke akun pemilik atau masuk ke akun pemilik melalui halaman login ChatGPT. Akses ke tautan harus memakai akun yang sudah berwenang.
+
+## Proposal hosting cadangan · Menunggu persetujuan
+
+Cloudflare Pages adalah kandidat untuk menerbitkan build statis yang sama jika pemulihan Sites gagal. Repo tetap `Alfe1n/ARKAVAN`, branch produksi `main`, output `dist/`. Untuk rilis ini, direktori tersebut sudah memuat bundle dan aset yang siap diterbitkan. Arsip berisi 140 file dengan aset terbesar di bawah 1 MiB, dalam batas Pages. [Konfigurasi build](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Batas platform](https://developers.cloudflare.com/pages/platform/limits/)
+
+1. Setelah pemilik menyetujui provider pengganti, gunakan proyek Pages pada akun milik pemilik. Batasi akses integrasi GitHub ke repo ARKAVAN. Validasi V5.8 pada alamat preview sebelum mengganti tujuan publik. [Integrasi Git](https://developers.cloudflare.com/pages/configuration/git-integration/)
+2. Cocokkan hash halaman, bundle dan GLB terhadap artefak preview. Jalankan regresi Studio dan checkout demo, fallback WebGL, lima viewport serta pengukuran performa dengan profil browser bersih. Rekam SHA dan ID deployment yang lolos.
+3. Gunakan domain yang DNS-nya dikelola pemilik. Mempertahankan subdomain `chatgpt.site` melalui provider lain memerlukan dukungan dari pengelola domain tersebut. Penyimpanan browser berlaku per origin, sehingga wishlist, keranjang, dan sesi fit yang disimpan lokal tidak otomatis muncul di domain baru. [Custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
+4. Pertahankan proyek Sites asli sebagai jalur kembali selama pemeriksaan. Untuk rilis berikutnya pada Pages, catat satu deployment produksi yang sudah lolos uji agar dapat dikembalikan dari menu Deployments. [Rollback Pages](https://developers.cloudflare.com/pages/configuration/rollbacks/)
+
+Proposal ini tidak membuat proyek hosting, menghubungkan GitHub ke provider baru, atau mengubah DNS. Satu-satunya perubahan pada branch `main` di tahap ini adalah pembaruan laporan.
