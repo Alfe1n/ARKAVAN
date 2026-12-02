@@ -55,7 +55,24 @@ Pemeriksaan lanjutan pada 2 Desember 2026 (WIB). Chrome menampilkan situs produk
 | Artefak kandidat | HEAD GitHub sebelum pembaruan laporan adalah `361c4da`. Diff antara HEAD dan `5e000b2` hanya berisi dokumentasi. Arsip Git kandidat memuat 140 file `dist/`, termasuk 26 GLB. Perbandingan dengan checkout Windows menemukan perbedaan akhir baris saja pada tiga berkas JS. Untuk verifikasi produksi, catat SHA-256 dari artefak yang benar-benar diunggah. |
 | Rollback dan verifikasi V5.8 | Versi Sites 6 masih menjadi kandidat rollback yang tercatat. Aksi penerbitan ulang belum terverifikasi di antarmuka pemilik. Uji hash publik, regresi dan performa V5.8 menunggu rilis. |
 
-**Tindakan pemilik.** Di Chrome, buka ChatGPT dengan akun dan workspace tempat proyek tersebut pertama kali diterbitkan. Buka obrolan penerbitan ARKAVAN atau kartu situs di Pustaka jika tersedia. Buka halaman pengelolaan proyek dan pastikan URL aktifnya `arkavan-studio.coatedvanilla3.chatgpt.site` serta riwayatnya menampilkan versi 6. Kirim tautan obrolan asli atau halaman pengelolaan proyek. Jika akun yang sedang dipakai berbeda, gunakan profil Chrome yang sudah login ke akun pemilik atau masuk ke akun pemilik melalui halaman login ChatGPT. Akses ke tautan harus memakai akun yang sudah berwenang.
+**Tindakan pemilik pada pemeriksaan Chrome.** Di Chrome, buka ChatGPT dengan akun dan workspace tempat proyek tersebut pertama kali diterbitkan. Buka obrolan penerbitan ARKAVAN atau kartu situs di Pustaka jika tersedia. Buka halaman pengelolaan proyek dan pastikan URL aktifnya `arkavan-studio.coatedvanilla3.chatgpt.site` serta riwayatnya menampilkan versi 6. Kirim tautan obrolan asli atau halaman pengelolaan proyek. Jika akun yang sedang dipakai berbeda, gunakan profil Chrome yang sudah login ke akun pemilik atau masuk ke akun pemilik melalui halaman login ChatGPT. Akses ke tautan harus memakai akun yang sudah berwenang.
+
+## Phase 3 · Investigasi pada sesi Microsoft Edge
+
+Pemeriksaan 2 Desember 2026 (WIB) memakai Computer Use pada jendela Edge yang sudah berjalan. URL Edge berhasil diverifikasi dan ChatGPT terbuka dalam sesi yang sudah login.
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Obrolan dan proyek ChatGPT | Tab `Status Optimasi ARKAVAN` terbuka di proyek ChatGPT **Website**. Isi tab dan daftar proyek menunjukkan obrolan yang membahas laporan pemulihan, tanpa kartu pengelolaan situs. Pencarian global dengan `ARKAVAN` menampilkan obrolan tersebut. Pencarian `ARKAVAN Studio`, `V5.5`, `V5.8`, dan `Live 3D` belum mengidentifikasi obrolan penerbitan asli. |
+| Dashboard Sites | Menu **Sites** membuka [daftar Sites](https://chatgpt.com/space?tab=suggested&artifact=sites). Setelah dimuat, daftar menampilkan **No sites yet**. Dialog **Sites terms** sempat muncul. Tidak ada tindakan persetujuan syarat pada pemeriksaan ini. |
+| Pustaka dan workspace | Pencarian `ARKAVAN` di [Space](https://chatgpt.com/space) menampilkan **No results found**. Tampilan **Shared with you** tidak menampilkan koleksi pada pemeriksaan ini. Di menu profil, pilihan workspace pengelola proyek asli belum ditemukan. |
+| Situs publik | Tab Edge produksi memuat URL yang tercantum di manifest. Studio menampilkan Foto, Live 3D, dan Virtual Try-On. Tombol Eco V5.8 belum tampil. Versi publik yang teramati konsisten dengan V5.5. |
+| Edit, Publish, dan rollback | **BLOCKED**. Halaman pengelolaan proyek asli belum ditemukan dalam sesi Edge ini, sehingga peran edit, kontrol Publish, dan rollback ke versi 6 belum terverifikasi. |
+| V5.8 di produksi | **NOT TESTED**. Publikasi belum berjalan. Verifikasi aset, regresi browser, dan audit performa produksi menunggu akses publikasi. |
+
+**Intervensi yang dibutuhkan.** Di Edge, buka tab ChatGPT dan gunakan sidebar **Sites** dari workspace yang mengelola ARKAVAN. Jika proyek dapat ditemukan dari obrolan Codex yang menerbitkan situs, buka kartu ARKAVAN di obrolan itu atau buka tautan pengelolaan proyek yang sudah ada. Tampilkan halaman yang memperlihatkan URL publik asli dan kontrol edit atau Publish, lalu berikan tautan pengelolaannya. Jika halaman menampilkan dialog **Sites terms**, pemilik dapat meninjau dan menyetujuinya sendiri sebelum menyerahkan kembali kontrol. Proyek ChatGPT **Website** dan dashboard Sites merupakan dua tampilan yang telah diperiksa secara terpisah.
+
+Commit aplikasi tetap `5e000b2`. Tahap ini mengubah laporan saja.
 
 ## Proposal hosting cadangan · Menunggu persetujuan
 
