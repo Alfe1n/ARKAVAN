@@ -2,6 +2,8 @@
 
 ## V5.8 · Mode foto dan Eco
 
+**Produksi V5.8** sudah tersedia di proyek ChatGPT Sites ARKAVAN Studio. [Buka situs](https://arkavan-studio-v58.steelyant4.chatgpt.site/) · [Settings pemilik](https://chatgpt.com/space?tab=suggested&artifact=sites&site_path=%2Fsites%2Fappgprj_6b0fd04f3294819195a9ba98473831e5%2Fsettings) · [Catatan deployment dan pengujian](docs/v58-production-deployment.md)
+
 Katalog menampilkan foto saat dibuka. Pilih **Live 3D** untuk memutar pakaian atau **Virtual Try-On** untuk melihatnya pada mannequin. Tombol **Eco** di Studio dan detail produk mengatur resolusi, tekstur, bayangan dan cache. Preferensi tersimpan di browser. Setelah keluar dari Studio, pilihan produk, ukuran, dan kalkulator tetap tersedia. Buka lagi salah satu mode 3D untuk memuat preview.
 
 Untuk menjalankan storefront, gunakan `python -m http.server 8473 --bind 127.0.0.1 --directory dist`. Untuk mengubah sumber viewer, jalankan `npm ci` lalu `npm run build:viewer`. Seusai regenerasi GLB, jalankan `npm run optimize:assets`. Aset siap pakai tersimpan di `dist`.

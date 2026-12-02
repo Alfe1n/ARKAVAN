@@ -1,5 +1,7 @@
 # ARKAVAN V5.8 · Pemulihan deployment
 
+> Catatan historis. V5.8 kini diterbitkan melalui proyek Sites baru. Lihat [deployment produksi V5.8](v58-production-deployment.md) untuk URL aktif, akses pengelolaan, dan prosedur rilis berikutnya.
+
 Pemeriksaan 2 Desember 2026 (WIB). URL produksi adalah [ARKAVAN Studio](https://arkavan-studio.coatedvanilla3.chatgpt.site/). Proyek Sites asli berstatus aktif dengan ID yang sama seperti di `.openai/hosting.json`. Direktori publikasi adalah `dist/`.
 
 ## Status dan penyebab
