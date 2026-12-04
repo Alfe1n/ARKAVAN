@@ -1,3 +1,4 @@
+import { viewerDiagnostics } from './viewer-diagnostics.js';
 import { gradeRatios } from './outfit-layers.js';
 // Geometry-based Canvas2D fallback. It renders the actual GLB mesh with a CPU
 // depth buffer when the device cannot create WebGL2, not a sprite turntable.
@@ -43,31 +44,43 @@ function readMesh(data) {
   }
   return {position,normal,indices,materials,colors,width:(upper[0]-lower[0])*scale,depth:(upper[2]-lower[2])*scale};
 }
-export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=false,entry,eco=false}) {
+export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=false,entry,quality='auto'}) {
   signal.throwIfAborted();
+  const eco=quality!=='high';
   const mesh=readMesh(data);
   const canvas=document.createElement('canvas');
   canvas.tabIndex=0;
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label','Model pakaian 3D. Gunakan tombol panah untuk memutar, plus dan minus untuk zoom.');
-  canvas.style.touchAction='none';
+  canvas.style.touchAction='pan-y';
   const ctx=canvas.getContext('2d',{alpha:true});
   if(!ctx)throw Error('Canvas unavailable');
   host.append(canvas);
   const {position,normal,indices}=mesh, count=position.length/3;
   const xs=new Float32Array(count),ys=new Float32Array(count),zs=new Float32Array(count),shades=new Float32Array(count),reverseShade=new Float32Array(count);
   let width=1,height=1,image,depthBuffer,fit=4,distance=4,yaw=0,pitch=.07;
-  let color=[65,65,62],frame=0,last=0,disposed=false,visible=true,rotate=autoRotate&&!eco&&!matchMedia('(prefers-reduced-motion: reduce)').matches,drag=new Map(),pinch=0;
+  let color=[65,65,62],frame=0,last=0,disposed=false,visible=true,rotate=autoRotate&&quality!=='eco'&&!matchMedia('(prefers-reduced-motion: reduce)').matches,drag=new Map(),pinch=0;
+  const diagnostics=viewerDiagnostics(host,quality,()=>({
+    quality:'Canvas2D',width,height,dpr:width/Math.max(host.clientWidth,1),
+    calls:0,triangles:indices.length/3,geometries:1,textures:0,models:1,renderers:0,cacheBytes:0,
+    estimatedBytes:position.byteLength+normal.byteLength+indices.byteLength+5*xs.byteLength+
+      (image?.data.byteLength ?? 0)+(depthBuffer?.byteLength ?? 0)
+  }));
   let grading=[1,1,1];
   function updateFit(_,size){grading=gradeRatios(entry,size);invalidate()}
   function setColor(value){
     const rgb=parseInt(value.replace('#',''),16);
     color=[rgb>>16&255,rgb>>8&255,rgb&255];invalidate();
   }
-  function invalidate(){if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(render)}
+  let dirty=true;
+  function schedule(){if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(render)}
+  function invalidate(){dirty=true;schedule()}
+  function syncVisibility(){if(!visible||document.hidden){cancelAnimationFrame(frame);frame=last=0}else invalidate()}
   function render(now){
     frame=0;
     if(disposed||!visible||document.hidden){last=0;return}
+    if(rotate&&last&&now-last<31&&!dirty){schedule();return}
+    dirty=false;
     if(rotate&&last)yaw+=Math.min(.05,(now-last)/1000)*.48;
     last=now;
     const cosY=Math.cos(yaw),sinY=Math.sin(yaw),cosP=Math.cos(pitch),sinP=Math.sin(pitch);
@@ -128,7 +141,8 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=false,en
     const r=width*.26, shadow=ctx.createRadialGradient(0,0,0,0,0,r);
     shadow.addColorStop(0,'rgba(22,26,19,.15)');shadow.addColorStop(1,'rgba(22,26,19,0)');
     ctx.fillStyle=shadow;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore();
-    if(rotate)invalidate();
+    diagnostics?.frame(now);
+    if(rotate)schedule();
   }
   function resize(){
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
@@ -164,9 +178,9 @@ export function mountSoftwareGarment(host, data, {signal,hex,autoRotate=false,en
   canvas.addEventListener('wheel',wheel,{passive:false});
   canvas.addEventListener('keydown',keys);
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);
-  const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;invalidate()});intersection.observe(host);
-  document.addEventListener('visibilitychange',invalidate);
-  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);resizeObserver.disconnect();intersection.disconnect();document.removeEventListener('visibilitychange',invalidate);canvas.remove();canvas.width=canvas.height=1;image=null;depthBuffer=null;drag.clear()}
+  const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncVisibility()});intersection.observe(host);
+  document.addEventListener('visibilitychange',syncVisibility);
+  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);resizeObserver.disconnect();intersection.disconnect();document.removeEventListener('visibilitychange',syncVisibility);diagnostics?.dispose();canvas.remove();canvas.width=canvas.height=1;image=null;depthBuffer=null;drag.clear()}
   signal.addEventListener('abort',dispose,{once:true});
   resize();reset();setColor(hex);invalidate();
   return {setColor,zoom,reset,setView,updateFit,rotating:()=>rotate,toggleRotation(){rotate=!rotate;last=0;invalidate()},compatibility:true};

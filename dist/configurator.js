@@ -113,6 +113,7 @@
     all('[data-studio-view], [data-studio-camera]').forEach(btn => btn.disabled = status !== 'ready');
   }
   function stop(replaceModel=false) {
+    cancelAnimationFrame(fitFrame);
     if (releasePreview===photoMode) releasePreview=null;
     request?.abort(replaceModel ? 'replace-model' : undefined);
     request = null;
@@ -148,7 +149,7 @@
       const { mountGarment } = await import('./tee-viewer.min.js');
       if (active.signal.aborted) return;
       const loaded = await mountGarment($('config-stage'), {
-        signal: active.signal, eco:ecoMode,
+        signal: active.signal, quality:qualityMode,
         entry: currentEntry(),
         fitting: mode === 'tryon' ? {profile, size:previewSize()} : null,
         hex: p().hex,
@@ -337,7 +338,8 @@
     }
   });
   renderConfiguration();
-  syncEcoControls();
+  $('studio-quality').innerHTML=qualityMarkup();
+  syncQualityControls();
   window.addEventListener('arkavan:quality',()=>{
     if (!request) return;
     stop();load3D(state.mode);

@@ -7,6 +7,8 @@ export class OutfitLayers extends Group {
     this.slots = new Map();
   }
   attachGarment(entry, model) {
+    if (this.slots.has(entry.layerSlot)) throw new Error('Garment slot is already occupied: '+entry.layerSlot);
+    if (model.parent instanceof OutfitLayers) throw new Error('Garment is already attached to an outfit');
     for (const {entry:other} of this.slots.values()) {
       if (!entry.compatibleLayers.includes(other.layerSlot) || !other.compatibleLayers.includes(entry.layerSlot)) {
         throw new Error('Incompatible garment layers: '+entry.layerSlot+' / '+other.layerSlot);
@@ -20,6 +22,7 @@ export class OutfitLayers extends Group {
     if (!item) return;
     this.remove(item.model);
     this.slots.delete(slot);
+    // The caller now owns the detached model and decides when to release its resources.
     return item.model;
   }
 }

@@ -101,8 +101,15 @@ function productInfo(p) {
 
 // Photo, calculator and commerce do not import the viewer bundle.
 let releasePreview=null;
-const lowMemoryDevice=navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory<=4);
-let ecoMode=read('arkavan-eco',Boolean(lowMemoryDevice));
+const qualityModes=['auto','eco','high'];
+let qualityMode=read('arkavan-quality',read('arkavan-eco',false) ? 'eco' : 'auto');
+if (!qualityModes.includes(qualityMode)) qualityMode='auto';
+function qualityMarkup() {
+  return '<div class="viewer-quality" role="group" aria-label="Kualitas rendering">'+
+    [['auto','Auto'],['eco','Eco'],['high','High Quality']].map(([id,label])=>
+      '<button type="button" data-quality="'+id+'"'+(id==='eco'?' data-eco':'')+
+      ' aria-pressed="'+(id===qualityMode)+'">'+label+'</button>').join('')+'</div>';
+}
 function trimAssets() {window.dispatchEvent(new Event('arkavan:trim-models'));}
 function leavePreview() {
   const release=releasePreview;
@@ -114,19 +121,20 @@ function claimPreview(release) {
   if (releasePreview && releasePreview!==release) leavePreview();
   releasePreview=release;
 }
-function syncEcoControls() {
-  document.querySelectorAll('[data-eco]').forEach(button=>button.setAttribute('aria-pressed',String(ecoMode)));
+function syncQualityControls() {
+  document.querySelectorAll('[data-quality]').forEach(button=>
+    button.setAttribute('aria-pressed',String(button.dataset.quality===qualityMode)));
 }
 document.addEventListener('click',event=>{
-  if (!event.target.closest('[data-eco]')) return;
-  ecoMode=!ecoMode;
-  save('arkavan-eco',ecoMode);
-  syncEcoControls();
+  const next=event.target.closest('[data-quality]')?.dataset.quality;
+  if (!qualityModes.includes(next) || next===qualityMode) return;
+  qualityMode=next;
+  save('arkavan-quality',qualityMode);
+  syncQualityControls();
   trimAssets();
   if (viewerRequest) {stopViewer();selectMedia('3d');}
   window.dispatchEvent(new Event('arkavan:quality'));
 });
-document.addEventListener('visibilitychange',()=>{if (document.hidden) leavePreview();});
 window.addEventListener('pagehide',leavePreview);
 function detailPhoto() {stopViewer();setMediaState('photo');}
 
@@ -138,7 +146,7 @@ function mediaMarkup(p) {
     <div class="media-switch" role="group" aria-label="Tampilan produk">
       <button data-media="photo" aria-pressed="true">Foto</button>
       <button data-media="3d" aria-pressed="false">${svg('box')} Lihat 3D</button>
-      <button type="button" data-eco aria-pressed="${ecoMode}" title="Hemat memori dan daya rendering">Eco</button>
+      ${qualityMarkup()}
     </div>
     <p class="viewer-message" id="viewer-message" role="status"></p>
     <div class="studio-tools" id="studio-tools" hidden>
@@ -184,7 +192,7 @@ async function selectMedia(mode) {
     const { mountTee } = await import('./tee-viewer.min.js');
     if (request.signal.aborted) return;
     const session = await mountTee($('tee-stage'), {
-      signal: request.signal, eco:ecoMode, autoRotate:!ecoMode, hex: selectedProduct.hex, entry: entryForSku(selectedProduct.id), onContextLost: showFallback
+      signal: request.signal, quality:qualityMode, autoRotate:qualityMode!=='eco', hex: selectedProduct.hex, entry: entryForSku(selectedProduct.id), onContextLost: showFallback
     });
     if (request.signal.aborted) return;
     viewer = session;

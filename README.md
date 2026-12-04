@@ -1,14 +1,14 @@
 # ARKAVAN — Urban Essentials
 
-## V5.8 · Mode foto dan Eco
+## V5.9 · Rendering adaptif
 
-**Produksi V5.8** sudah tersedia di proyek ChatGPT Sites ARKAVAN Studio. [Buka situs](https://arkavan-studio-v58.steelyant4.chatgpt.site/) · [Settings pemilik](https://chatgpt.com/space?tab=suggested&artifact=sites&site_path=%2Fsites%2Fappgprj_6b0fd04f3294819195a9ba98473831e5%2Fsettings) · [Catatan deployment dan pengujian](docs/v58-production-deployment.md)
+**Produksi ARKAVAN Studio** menggunakan proyek ChatGPT Sites yang sama sejak V5.8. [Buka situs](https://arkavan-studio-v58.steelyant4.chatgpt.site/) · [Settings pemilik](https://chatgpt.com/space?tab=suggested&artifact=sites&site_path=%2Fsites%2Fappgprj_6b0fd04f3294819195a9ba98473831e5%2Fsettings) · [Audit dan deployment V5.9](docs/v59-performance-audit.md)
 
-Katalog menampilkan foto saat dibuka. Pilih **Live 3D** untuk memutar pakaian atau **Virtual Try-On** untuk melihatnya pada mannequin. Tombol **Eco** di Studio dan detail produk mengatur resolusi, tekstur, bayangan dan cache. Preferensi tersimpan di browser. Setelah keluar dari Studio, pilihan produk, ukuran, dan kalkulator tetap tersedia. Buka lagi salah satu mode 3D untuk memuat preview.
+Katalog menampilkan foto saat dibuka. Pilih **Live 3D** untuk memutar pakaian atau **Virtual Try-On** untuk melihatnya pada mannequin. Pilih **Auto**, **Eco**, atau **High Quality** di Studio dan detail produk. Auto menyesuaikan kualitas mengikuti frame aktif. Preferensi tersimpan di browser. Setelah keluar dari Studio, pilihan produk, ukuran, dan kalkulator tetap tersedia. Buka lagi salah satu mode 3D untuk memuat preview.
 
 Untuk menjalankan storefront, gunakan `python -m http.server 8473 --bind 127.0.0.1 --directory dist`. Untuk mengubah sumber viewer, jalankan `npm ci` lalu `npm run build:viewer`. Seusai regenerasi GLB, jalankan `npm run optimize:assets`. Aset siap pakai tersimpan di `dist`.
 
-Lihat [benchmark browser dan stress test](docs/v58-benchmark.md) serta [hasil per aset dan pemeriksaan siluet](docs/v58-assets.md).
+Lihat [rendering adaptif dan diagnostik](docs/v59-adaptive-rendering.md), [audit aset](docs/v58-assets.md), serta [kesiapan V6.0](docs/v60-mix-match-readiness.md).
 
 ARKAVAN V5.5 memuat 24 desain pakaian dan satu aksesori, dengan 73 SKU, tiga campaign, Live 3D, Smart Size Calculator, dan Virtual Try-On. Lihat [arsitektur, matriks per produk, screenshot dan cara menjalankan pengujian](docs/garment-library-v55.md).
 

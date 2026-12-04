@@ -1,11 +1,13 @@
 import {
   AmbientLight, Box3, Group, DirectionalLight, HemisphereLight, MathUtils, Mesh,
-  VSMShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
+  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   Spherical, Vector3, WebGLRenderer
 } from 'three';
 import { decodeMeshViews } from './mesh-codec.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadModel, modelBytes, releaseScene } from './model-cache.js';
+import { loadModel, modelBytes, releaseScene, modelCacheBytes } from './model-cache.js';
+import { createQualityController, renderPixelRatio, QUALITY_LEVELS } from './adaptive-quality.js';
+import { viewerDiagnostics, estimateSceneBytes } from './viewer-diagnostics.js';
 import { bindLibraryTop } from './top-library-fit.js';
 import { OutfitLayers, gradeRatios } from './outfit-layers.js';
 import { bindOuterwear } from './outerwear-fit.js';
@@ -29,29 +31,36 @@ function clearHandoff() {
 }
 window.addEventListener('arkavan:trim-models',clearHandoff);
 
-export async function mountGarment(host, { signal, hex, onContextLost, entry, autoRotate=false, fitting=null, eco=false }) {
+export async function mountGarment(host, { signal, hex, onContextLost, entry, autoRotate=false, fitting=null, quality='auto' }) {
   if (!entry?.asset) throw new Error('Unknown garment model');
+  const eco = quality==='eco';
   const data = await modelBytes(entry.asset, signal, eco);
   signal.throwIfAborted();
   // Reuse the negotiated context for WebGLRenderer; if unavailable the same
   // asset is genuinely rendered in 3D by the CPU compatibility renderer.
-  if (handoff && (handoff.eco!==eco || handoff.renderer.getContext().isContextLost())) clearHandoff();
+  if (handoff && (handoff.quality!==quality || handoff.renderer.getContext().isContextLost())) clearHandoff();
   let renderer=handoff?.renderer;
   handoff=null;
   const webglCanvas = renderer?.domElement ?? document.createElement('canvas');
   let context=renderer?.getContext();
   if (!context) {
-    try {context=webglCanvas.getContext('webgl2',{alpha:true,antialias:!eco,powerPreference:'low-power'});} catch {}
+    try {context=webglCanvas.getContext('webgl2',{alpha:true,antialias:quality==='high',powerPreference:'low-power'});} catch {}
   }
   if (!context && fitting) throw new Error('Try-On requires WebGL2');
   if (!context) {
     const raw=await decodeMeshViews(data,signal);
     signal.throwIfAborted();
-    return mountSoftwareGarment(host,raw,{signal,hex,autoRotate,entry,eco});
+    return mountSoftwareGarment(host,raw,{signal,hex,autoRotate,entry,quality});
   }
   const scene = new Scene();
-  let controls, observer, visibility;
-  let frame = 0, previous = 0, inView = true, fitDistance = 4;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const controller = createQualityController(quality, navigator.connection?.saveData ||
+    (host.clientWidth < 400 && navigator.deviceMemory > 0 && navigator.deviceMemory <= 4));
+  const bufferLimit = Math.min(context.getParameter(context.MAX_RENDERBUFFER_SIZE),
+    ...context.getParameter(context.MAX_VIEWPORT_DIMS), 4096);
+  let controls, observer, visibility, diagnostics, applyQuality;
+  let frame=0, fitDistance=4, lastFrame=0, lastActive=0;
+  let width=1, height=1, inView=true, ready=false, dirty=true, settling=false, updatingControls=false;
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -59,7 +68,8 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     cancelAnimationFrame(frame);
     observer?.disconnect();
     visibility?.disconnect();
-    document.removeEventListener('visibilitychange', invalidate);
+    document.removeEventListener('visibilitychange', syncVisibility);
+    diagnostics?.dispose();
     signal.removeEventListener('abort', dispose);
     controls?.dispose();
     releaseScene(scene);
@@ -70,7 +80,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
         renderer.renderLists.dispose();
         renderer.info.reset();
         clearHandoff();
-        handoff={renderer,eco};
+        handoff={renderer,quality};
       } else destroyRenderer(renderer);
     } else {
       context.getExtension('WEBGL_lose_context')?.loseContext();
@@ -80,18 +90,56 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     event.preventDefault();
     onContextLost();
   }
-  function invalidate() {
-    if (!disposed && !frame && inView && !document.hidden) frame = requestAnimationFrame(draw);
+  function schedule() {
+    if (ready && !disposed && !frame && inView && !document.hidden) frame=requestAnimationFrame(draw);
+  }
+  function invalidate() { dirty=true; schedule(); }
+  function syncVisibility() {
+    if (document.hidden || !inView) {
+      cancelAnimationFrame(frame);
+      frame=lastFrame=lastActive=0;
+      controller.reset();
+      return;
+    }
+    invalidate();
+  }
+  function cameraChanged() {
+    if (updatingControls) return;
+    settling=controls.enableDamping;
+    invalidate();
   }
   const camera = new PerspectiveCamera(32, 1, 0.05, 60);
   function draw(now) {
-    frame = 0;
-    if (disposed || !inView || document.hidden) { previous = 0; return; }
-    const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
-    previous = now;
-    if (controls.autoRotate) controls.update(delta);
-    renderer.render(scene, camera);
-    if (controls.autoRotate) invalidate();
+    frame=0;
+    if (disposed || !ready || !inView || document.hidden) return;
+    const rotating=controls.autoRotate;
+    const level=controller.level;
+    if (rotating && !dirty && lastFrame && now-lastFrame < 1000/level.fps-1) {
+      schedule();
+      return;
+    }
+    const moving=rotating || settling;
+    let changed=false;
+    if (moving) {
+      updatingControls=true;
+      changed=controls.update(lastFrame ? Math.min((now-lastFrame)/1000,.10) : 0);
+      updatingControls=false;
+      settling=controls.enableDamping && changed && !rotating;
+    }
+    if (dirty || changed || rotating) {
+      dirty=false;
+      const start=quality==='auto' && moving ? performance.now() : 0;
+      renderer.render(scene,camera);
+      diagnostics?.frame(now);
+      if (start && controller.sample(lastActive ? now-lastActive : 0,performance.now()-start,now)) {
+        applyQuality();
+        dirty=true;
+      }
+      lastFrame=now;
+    }
+    lastActive=moving ? now : 0;
+    if (!rotating && !settling && !dirty) { lastFrame=0; controller.reset(); }
+    if (rotating || settling || dirty) schedule();
   }
 
   signal.addEventListener('abort', dispose, { once:true });
@@ -99,10 +147,8 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     const garment=await loadModel(data,signal,eco);
     if (signal.aborted) {releaseScene(garment);signal.throwIfAborted();}
     scene.add(garment);
-    renderer ??= new WebGLRenderer({ canvas:webglCanvas, context, alpha:true, antialias:!eco, powerPreference:'low-power' });
-    renderer.setPixelRatio(eco ? Math.min(window.devicePixelRatio || 1, .75) : Math.min(window.devicePixelRatio || 1, 1.25));
-    renderer.shadowMap.enabled = !eco;
-    renderer.shadowMap.type = VSMShadowMap;
+    renderer ??= new WebGLRenderer({ canvas:webglCanvas, context, alpha:true, antialias:quality==='high', powerPreference:'low-power' });
+    renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     const canvas = renderer.domElement;
@@ -112,11 +158,16 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     canvas.addEventListener('webglcontextlost', lost);
     controls = new OrbitControls(camera, canvas);
     controls.enablePan = false;
+    controls.enableDamping = !reducedMotion && !eco;
+    controls.dampingFactor = .32;
+    // A vertical one-finger swipe remains a page gesture. Horizontal drag and
+    // two-finger zoom stay on the viewer when the browser grants the pointers.
+    canvas.style.touchAction='pan-y';
     controls.minPolarAngle = Math.PI * 0.20;
     controls.maxPolarAngle = Math.PI * 0.77;
     controls.autoRotateSpeed = 0.9;
 
-    let floor, updateFit, framingHeight = fitting?.profile.height;
+    let updateFit, framingHeight = fitting?.profile.height;
     const bounds = new Box3().setFromObject(garment);
     const size = bounds.getSize(new Vector3());
     const scale = 2 / size.y;
@@ -128,7 +179,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       const physicalScene = new Group();
       scene.add(physicalScene);
       const outfit = new OutfitLayers();
-      physicalScene.add(body.mesh, outfit);
+      physicalScene.add(body.mesh,outfit);
       outfit.attachGarment(entry,garment);
       signal.throwIfAborted();
       physicalScene.position.y = -fitting.profile.height / 200;
@@ -142,7 +193,7 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
         if (previousProfile && (profile.height > framingHeight + 3 || profile.height < framingHeight - 15)) {
           framingHeight = profile.height;
           physicalScene.position.y = -framingHeight / 200;
-          if (floor) floor.position.y = physicalScene.position.y - 0.001;
+          floor.position.y = physicalScene.position.y - 0.001;
           resize();
         }
         previousProfile = profile;
@@ -178,35 +229,62 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     }
     setColor(hex);
     scene.add(new HemisphereLight(0xffffff, 0xb0aaa0, 1.4));
-    if (!eco) scene.add(new AmbientLight(0xffffff, 0.35));
+    const ambient=new AmbientLight(0xffffff, .35);
+    scene.add(ambient);
     const key = new DirectionalLight(0xfff6e9, 2.35);
     key.position.set(-3.5, 5.5, 4);
-    key.castShadow = !eco;
+    key.castShadow = false;
     key.shadow.mapSize.set(256, 256);
     key.shadow.radius = 5;
     key.shadow.blurSamples = 12;
     Object.assign(key.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3 });
     key.shadow.normalBias = 0.01;
     scene.add(key);
-    if (!eco) {
     const rim = new DirectionalLight(0xe2e9f3, 1.5);
     rim.position.set(2, 2.5, -3);
     scene.add(rim);
-    floor = new Mesh(new PlaneGeometry(32, 32), new ShadowMaterial({ opacity: 0.11 }));
+    const floor = new Mesh(new PlaneGeometry(32, 32), new ShadowMaterial({ opacity: 0.11 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = fitting ? -fitting.profile.height / 200 - 0.001 : -1.18;
     floor.receiveShadow = true;
     scene.add(floor);
+    applyQuality=()=>{
+      const level=controller.level;
+      const ratio=renderPixelRatio(level,width,height,window.devicePixelRatio || 1,bufferLimit);
+      if (canvas.width!==Math.floor(width*ratio) || canvas.height!==Math.floor(height*ratio)) {
+        renderer.setDrawingBufferSize(width,height,ratio);
+      }
+      ambient.intensity=level===QUALITY_LEVELS[0] ? 0 : .35;
+      rim.intensity=level===QUALITY_LEVELS[0] ? 0 : 1.5;
+      floor.visible=key.castShadow=renderer.shadowMap.enabled=level.shadows;
+      if (level.shadows) renderer.shadowMap.needsUpdate=true;
+      else if (key.shadow.map) {
+        key.shadow.dispose();
+        key.shadow.map=key.shadow.mapPass=null;
+      }
+    };
+    diagnostics=viewerDiagnostics(host,quality,()=>({
+      quality:controller.level.name,width:canvas.width,height:canvas.height,dpr:renderer.getPixelRatio(),
+      calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
+      geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,
+      models:fitting ? 2 : 1,renderers:1, cacheBytes:modelCacheBytes(),estimatedBytes:estimateSceneBytes(scene)
+    }));
+    function snapControls() {
+      const damped=controls.enableDamping;
+      controls.enableDamping=false;
+      controls.update(0);
+      controls.enableDamping=damped;
     }
 
     function reset() {
       camera.position.set(0, 0.07, 1).normalize().multiplyScalar(fitDistance);
       controls.target.set(0, 0, 0);
-      controls.update(0);
+      snapControls();
       invalidate();
     }
     function resize() {
-      const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
+      width=Math.max(1,host.clientWidth);
+      height=Math.max(1,host.clientHeight);
       const zoomRatio = controls.getDistance() / fitDistance;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -215,13 +293,13 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       controls.minDistance = fitDistance * 0.45;
       controls.maxDistance = fitDistance * 1.8;
       camera.position.setLength(fitDistance * MathUtils.clamp(zoomRatio, 0.45, 1.8));
-      renderer.setSize(width, height, false);
-      controls.update(0);
+      applyQuality();
+      snapControls();
       invalidate();
     }
     function zoom(factor) {
       camera.position.setLength(MathUtils.clamp(controls.getDistance() * factor, controls.minDistance, controls.maxDistance));
-      controls.update(0);
+      snapControls();
       invalidate();
     }
     canvas.addEventListener('keydown', event => {
@@ -240,14 +318,18 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
     },{signal});
     resize();
     reset();
-    controls.autoRotate = autoRotate && !eco && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    controls.addEventListener('change', invalidate);
+    controls.autoRotate = autoRotate && !eco && !reducedMotion;
+    controls.addEventListener('change',cameraChanged);
     observer = new ResizeObserver(resize);
     observer.observe(host);
-    visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; invalidate(); });
+    const rect=host.getBoundingClientRect();
+    inView=rect.bottom>0 && rect.right>0 && rect.top<innerHeight && rect.left<innerWidth;
+    visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;syncVisibility();});
     visibility.observe(host);
-    document.addEventListener('visibilitychange', invalidate);
-    renderer.render(scene, camera);
+    document.addEventListener('visibilitychange',syncVisibility);
+    ready=true;
+    if (inView && !document.hidden) draw(performance.now());
+    else invalidate();
     function setView(view) {
       const positions={front:[0,.07,1],side:[1,.07,0],back:[0,.07,-1],angle:[.68,.09,1]};
       if (!positions[view]) return;
@@ -255,12 +337,12 @@ export async function mountGarment(host, { signal, hex, onContextLost, entry, au
       const distance = fitting ? fitDistance : controls.getDistance();
       camera.position.fromArray(positions[view]).normalize().multiplyScalar(distance);
       controls.target.set(0,0,0);
-      controls.update(0);
+      snapControls();
       invalidate();
     }
     return {
       setColor, zoom, reset, setView, updateFit, rotating: () => controls.autoRotate,
-      toggleRotation() { controls.autoRotate = !controls.autoRotate; previous = 0; invalidate(); }
+      toggleRotation() { controls.autoRotate = !controls.autoRotate; lastFrame=lastActive=0; controller.reset(); invalidate(); }
     };
   } catch (error) {
     dispose();

@@ -7,6 +7,7 @@ const files=new Map();
 const MAX_FILES=2, MAX_BYTES=768*1024;
 let retained=0;
 let decoding=Promise.resolve();
+export function modelCacheBytes() { return retained; }
 export function clearModelCache() {
   files.clear();
   retained=0;
@@ -40,10 +41,12 @@ export async function modelBytes(asset,signal,eco=false) {
 }
 
 export function releaseScene(scene) {
-  const textures=new Set(), materials=new Set(), geometries=new Set(), images=new Set();
+  const textures=new Set(), materials=new Set(), geometries=new Set(), images=new Set(), skeletons=new Set();
   scene.traverse(object=>{
     if (object.geometry) geometries.add(object.geometry);
     object.shadow?.dispose();
+    if (object.isSkinnedMesh && object.skeleton) skeletons.add(object.skeleton);
+    if (object.isInstancedMesh) object.dispose();
     if (object.material) for (const material of [].concat(object.material)) materials.add(material);
   });
   for (const material of materials) {
@@ -51,6 +54,7 @@ export function releaseScene(scene) {
     material.dispose();
   }
   for (const geometry of geometries) geometry.dispose();
+  for (const skeleton of skeletons) skeleton.dispose();
   for (const texture of textures) {
     images.add(texture.source.data);
     texture.dispose();
@@ -62,7 +66,12 @@ export function releaseScene(scene) {
 export async function loadModel(bytes,signal,eco) {
   // A native GLB parse already in progress cannot be interrupted. Drain it before
   // starting the next one, discard stale results, and never enqueue an obsolete fetch.
-  await decoding;
+  const parse=decoding.then(()=>parseModel(bytes,signal,eco));
+  decoding=parse.then(()=>undefined,()=>undefined);
+  return parse;
+}
+
+async function parseModel(bytes,signal,eco) {
   signal.throwIfAborted();
   const loader=configureModelLoader(new GLTFLoader());
   if (eco) loader.register(parser=>({
@@ -79,9 +88,7 @@ export async function loadModel(bytes,signal,eco) {
       }
     }
   }));
-  const parse=loader.parseAsync(bytes,'');
-  decoding=parse.then(()=>{},()=>{});
-  const {scene}=await parse;
+  const {scene}=await loader.parseAsync(bytes,'');
   if (signal.aborted) {
     releaseScene(scene);
     signal.throwIfAborted();
