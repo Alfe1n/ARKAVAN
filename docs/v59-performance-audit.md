@@ -61,7 +61,7 @@ Urutan yang sama menjalankan 250 aktivasi V5.8 dan 250 aktivasi V5.9. Setiap kel
 
 Uji regresi memakai Edge otomatis. Sesi Edge pengguna tidak menyelesaikan inspeksi manual karena Computer Use tidak dapat memverifikasi URL. Uji fisik ponsel belum dilakukan.
 
-Median waktu klik sampai render di seluruh siklus naik dari 450,6 ms menjadi 691,7 ms. Uji regresi Edge berjalan pada host yang sama ketika pengukuran V5.9 berlangsung, sehingga perbedaan beban host membatasi atribusi selisih ini. Kedua versi memiliki tepat satu renderer aktif saat tampilan terbuka dan nol konteks hidup pada semua checkpoint serta setelah keluar Studio. Model aktif mencapai dua pada kedua versi, termasuk mannequin saat Try-On. Puncak draw calls, geometri, dan tekstur aktif berubah dari 4 / 5 / 9 menjadi 3 / 3 / 2.
+Pada siklus 250, median waktu klik sampai render naik dari 450,6 ms menjadi 691,7 ms. Uji regresi Edge berjalan bersamaan dengan pengukuran V5.9, sehingga beban host berbeda. Pengulangan terpisah dengan 50 pergantian per versi dan tanpa suite browser lain menghasilkan median 490,7 → 340,0 ms secara keseluruhan, 434,5 → 284,8 ms untuk Live 3D, dan 520,6 → 382,1 ms untuk Try-On. Kedua versi memiliki tepat satu renderer aktif saat tampilan terbuka dan nol konteks hidup pada semua checkpoint serta setelah keluar Studio. Model aktif mencapai dua pada kedua versi, termasuk mannequin saat Try-On. Pada siklus 250, puncak draw calls, geometri, dan tekstur aktif berubah dari 4 / 5 / 9 menjadi 3 / 3 / 2.
 
 Backing store stabil pada 0,70 MiB dari checkpoint 50 sampai keluar Studio. Heap JS V5.9 bergerak dari 5,27 MiB pada checkpoint 50 ke 5,64 MiB pada 250. Working set renderer Edge masih naik di kedua versi sepanjang pengujian. Penghitung scene, konteks, dan backing store menunjukkan resource aplikasi tetap terbatas selama pengujian ini. Working set yang diukur mencakup alokasi eksternal browser dan belum menunjukkan plateau.
 
@@ -89,3 +89,55 @@ python tools/benchmark_adaptive.py --repeats 1 --stress-only --switches 250 --ou
 ```
 
 Tambahkan `--quality eco` atau `--quality high` untuk pengujian mode manual V5.9. Gunakan `--url` dan URL aktif untuk mengukur produksi. Profil uji dibuat terpisah dari sesi Edge pengguna dan data pengukuran tubuh nyata tidak dipakai.
+
+Untuk mereproduksi uji terpisah, jalankan dua perintah stress berurutan dengan `--switches 50` setelah suite browser lainnya selesai. Gunakan `--revision bd41264` untuk mengunci kandidat persis ke commit aplikasi rilis.
+
+## Deployment V5.9
+
+V5.9 diterbitkan pada 4 Desember 2026 pukul 18.38 WIB di proyek Sites ARKAVAN Studio. URL publik dan akses publik dipertahankan. [Studio produksi](https://arkavan-studio-v58.steelyant4.chatgpt.site/) · [Settings pemilik](https://chatgpt.com/space?tab=suggested&artifact=sites&site_path=%2Fsites%2Fappgprj_6b0fd04f3294819195a9ba98473831e5%2Fsettings) · [Commit aplikasi](https://github.com/Alfe1n/ARKAVAN/commit/bd412641c620dbf2f2cf45537de367201ea8bb1c)
+
+| Bukti | Nilai |
+| --- | --- |
+| Proyek Sites | `appgprj_6b0fd04f3294819195a9ba98473831e5` |
+| Revisi Sites | 2 |
+| ID versi | `appgprj_6b0fd04f3294819195a9ba98473831e5~appgver_a797d542b0448191ba41c025b2be6865` |
+| Commit sumber Sites | `5ab272ebef2dc28c2355bf2977e70ca80372d01c` |
+| ID deployment | `appgdep_6b12a62c363c819184fd42ed7cfefec7` |
+| Status | `succeeded` |
+| SHA-256 arsip lokal | `87550c9bddd063cd67140a61bb1ca0f4fb3d2c2d8f024963e3f49344f76de95b` |
+| SHA-256 tercatat di Sites | `bfc6296e09011293cb60058c8324c600a145f7268c07a9adc8aeef2b4b0908f4` |
+
+Arsip berisi 140 berkas statis yang identik dengan commit aplikasi dan satu metadata hosting. Permintaan HTTP independen memverifikasi penanda aplikasi `5.9` dan seluruh 140 berkas publik. Sebanyak 139 berkas, termasuk 26 GLB, cocok byte demi byte. HTML cocok setelah satu skrip yang disisipkan Cloudflare dikeluarkan dari perbandingan. Aset GLB mempertahankan byte V5.8.
+
+### Audit Edge di URL publik
+
+Median tiga kunjungan baru per profil. Desktop memakai 1366 × 768. Profil emulasi mobile memakai 390 × 844 serta pembatasan CPU dan jaringan yang dijelaskan pada bagian metode. Ini adalah pengukuran V5.9 publik. Perbandingan V5.8 dan V5.9 memakai build lokal agar profil dan metode pengujian setara.
+
+| Metrik | Desktop | Mobile throttled |
+| --- | ---: | ---: |
+| Transfer awal | 239,99 KiB | 239,99 KiB |
+| Permintaan awal | 14 | 14 |
+| Permintaan bundle 3D atau GLB sebelum interaksi | 0 | 0 |
+| LCP (ms) | 820 | 1.408 |
+| CLS | 0,0004 | 0,0000 |
+| Waktu blocking lab (ms) | 60 | 728 |
+| Live 3D siap (ms) | 954 | 1.189 |
+| Virtual Try-On siap setelah Live 3D (ms) | 286 | 637 |
+| Rotasi otomatis (FPS) | 16,7 | 22,6 |
+| Interval frame p50 / p95 (ms) | 61,0 / 73,3 | 43,7 / 54,9 |
+| Draw calls selama rotasi | 1 | 1 |
+| Geometri / tekstur selama rotasi | 1 / 2 | 1 / 2 |
+| Model Live 3D / Try-On | 1 / 2 | 1 / 2 |
+| Frame setelah settling, 1,5 dtk | 0 | 0 |
+
+Waktu blocking mobile di produksi bervariasi dari 476 hingga 1.222 ms. Nilai tersebut memakai jendela lab dan mencakup skrip yang dijalankan hosting. Performa ponsel fisik, INP pengguna nyata, dan VRAM belum diukur.
+
+### Cakupan regresi
+
+Build lokal lulus mode Auto, Eco, dan High Quality, jeda offscreen dan saat tab tersembunyi, kelanjutan render, pergantian produk saat throttling, dan lima ukuran layar yang diminta berikut rotasi landscape 844 × 390. Regresi mencakup tiga campaign, pencarian dan filter, Quick View, wishlist, cart, checkout demo, gestur sentuh, fallback, dan semua 25 desain di Live 3D, Try-On, dan cart. Kalkulator memvalidasi 25 desain dan 73 SKU. Data profil saat pengujian adalah sintetis dan tetap diproses di browser. Pemeriksaan visual mengikuti tangkapan layar yang dihasilkan Edge otomatis. Inspeksi manual melalui sesi Edge pengguna terhenti saat Computer Use tidak dapat memverifikasi URL jendela aktif.
+
+Di URL publik, sembilan skenario Edge otomatis lulus. `check_lightweight.py` memverifikasi pemuatan atas permintaan, fallback Canvas2D dalam Eco dan pelepasan viewer. `check_storefront.py` memverifikasi pencarian, wishlist, keranjang, checkout demo, gestur sentuh, retry, pembatalan, dan context loss. `check_adaptive.py` memverifikasi mode kualitas, suspend dan resume, perubahan viewport, pergantian produk saat throttling, dan penurunan tier Auto saat beban render bertahan.
+
+### Rollback
+
+Versi 1 V5.8 terverifikasi masih memiliki arsip pada proyek yang sama. Jika diperlukan, terbitkan ulang versi `appgprj_6b0fd04f3294819195a9ba98473831e5~appgver_e790b34b398081918ee0259537da0ad3` lewat kontrol pemilik Sites. Tunggu status `succeeded`, verifikasi HTML dan bundle V5.8 di URL yang sama, lalu ulangi uji publik. Rollback belum dijalankan. [Bukti V5.8 dan prosedur deployment](v58-production-deployment.md)
