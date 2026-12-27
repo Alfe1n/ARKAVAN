@@ -254,13 +254,14 @@
         entry: currentEntry(),
         fitting: mode === 'tryon' ? {profile, size:previewSize()} : null,
         hex: p().hex,
-        autoRotate: false,
+        autoRotate: true,
         onContextLost: fallback
       });
       if (active.signal.aborted) return;
       session = loaded;
       refreshFit();
       session.setColor(p().hex);
+      if (session.rotating()) state.view = '';
       setVisualState('ready', session.compatibility ? 'Mode kompatibilitas 3D' : '');
       updateCameraState();
       $('config-stage').querySelector('canvas')?.addEventListener('pointerdown', () => {
