@@ -5,13 +5,23 @@
     ['Urban Utility','FUNCTION','MEETS FORM.','Saku lapang, lapisan teknis, dan potongan utilitarian untuk hari yang terus bergerak.','hero.webp','Dua model memakai jaket utility olive dan celana gelap di depan bangunan beton.'],
     ['Modern Minimalist','LESS, BUT','BETTER.','Rajut bertekstur dan celana berpotongan rapi dalam palet netral.','campaign-minimal.webp','Dua model memakai rajut bernuansa netral dan wide trousers di depan dinding berwarna tanah.']
   ];
-  let index=0, start=null;
+  let index=0, start=null, timer=null, paused=false;
+  const intervalMs=3500;
   const photo=hero.querySelector('.campaign-photo');
   const dots=$('campaign-dots');
   for (const [i,slide] of slides.entries()) {
     const button=document.createElement('button');
     button.type='button';button.dataset.slide=i;
     button.setAttribute('aria-label',slide[0]);dots.append(button);
+  }
+  function stopAuto() {
+    clearTimeout(timer);
+    timer=null;
+  }
+  function scheduleAuto() {
+    stopAuto();
+    if (paused || document.hidden) return;
+    timer=setTimeout(()=>show(index+1),intervalMs);
   }
   function show(next) {
     index=(next+slides.length)%slides.length;
@@ -22,7 +32,19 @@
     $('campaign-copy').textContent=copy;$('campaign-shop').textContent='Shop '+collection;
     [...dots.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) photo.animate([{opacity:.55},{opacity:1}],{duration:300});
+    scheduleAuto();
   }
+  hero.addEventListener('pointerenter',()=>{paused=true;stopAuto();});
+  hero.addEventListener('pointerleave',()=>{paused=false;scheduleAuto();});
+  hero.addEventListener('focusin',()=>{paused=true;stopAuto();});
+  hero.addEventListener('focusout',event=>{
+    if (hero.contains(event.relatedTarget)) return;
+    paused=false;scheduleAuto();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) stopAuto();
+    else scheduleAuto();
+  });
   hero.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if (button?.dataset.step) show(index+Number(button.dataset.step));
