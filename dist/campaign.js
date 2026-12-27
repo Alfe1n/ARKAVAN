@@ -34,11 +34,13 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) photo.animate([{opacity:.55},{opacity:1}],{duration:300});
     scheduleAuto();
   }
-  hero.addEventListener('pointerenter',()=>{paused=true;stopAuto();});
-  hero.addEventListener('pointerleave',()=>{paused=false;scheduleAuto();});
-  hero.addEventListener('focusin',()=>{paused=true;stopAuto();});
+  const pauseSelectors='.campaign-nav, .hero-actions';
+  hero.addEventListener('focusin',event=>{
+    if (!event.target.closest?.(pauseSelectors)) return;
+    paused=true;stopAuto();
+  });
   hero.addEventListener('focusout',event=>{
-    if (hero.contains(event.relatedTarget)) return;
+    if (event.relatedTarget?.closest?.(pauseSelectors)) return;
     paused=false;scheduleAuto();
   });
   document.addEventListener('visibilitychange',()=>{
