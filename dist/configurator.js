@@ -5,8 +5,8 @@
   if (!root) return;
   const groups = garmentRegistry;
   const groupOf = id => Object.keys(groups).find(key => groups[key].ids.includes(id));
-  const state = { group: 'tee', id: 'tee-black', size: null, qty: 1, mode: 'photo', view: 'front' };
-  let request = null, session = null;
+  const state = { group: 'tee', id: 'tee-black', size: null, qty: 1, mode: '3d', view: 'front' };
+  let request = null, session = null, studioVisible = false;
   const find = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const p = () => getProduct(state.id);
@@ -205,15 +205,17 @@
     find('[data-studio-qty="1"]').disabled = state.qty >= 10;
   }
 
-  function setVisualState(status, message) {
+  function setVisualState(status, message = '') {
     $('config-visual').dataset.state = status;
-    press('[data-studio-mode]', 'studioMode', status === 'ready' || status === 'loading' ? state.mode : 'photo');
+    press('[data-studio-mode]', 'studioMode', state.mode);
     $('config-status').textContent = message;
+    const retry = $('config-retry');
+    if (retry) retry.hidden = status !== 'error';
     all('[data-studio-view], [data-studio-camera]').forEach(btn => btn.disabled = status !== 'ready');
   }
   function stop(replaceModel=false) {
     cancelAnimationFrame(fitFrame);
-    if (releasePreview===photoMode) releasePreview=null;
+    if (releasePreview===suspendStudio) releasePreview=null;
     request?.abort(replaceModel ? 'replace-model' : undefined);
     request = null;
     session = null;
@@ -222,27 +224,27 @@
     press('[data-studio-view]', 'studioView', state.view);
     find('[data-studio-camera="rotate"]').setAttribute('aria-pressed', String(!!session?.rotating()));
   }
-  async function load3D(mode = '3d') {
-
-    if (mode !== state.mode) stop(mode!=='photo');
+  async function load3D(mode = state.mode) {
+    if (mode !== '3d' && mode !== 'tryon') mode = '3d';
+    if (mode !== state.mode) stop(true);
     state.mode = mode;
 
     refreshFit();
     if (request) return;
-    claimPreview(photoMode);
+    claimPreview(suspendStudio);
     const active = new AbortController();
     request = active;
     state.view = 'front';
-    setVisualState('loading', 'Memuat model 3D ' + p().name + '…');
+    setVisualState('loading', '');
     function fallback() {
       if (request !== active) return;
       stop();
       trimAssets();
       if (mode === 'tryon') {
-        setVisualState('error', 'Virtual Try-On belum tersedia di perangkat ini. Gunakan Foto atau Live 3D.');
+        setVisualState('error', 'Virtual Try-On belum tersedia di perangkat ini.');
         return;
       }
-      setVisualState('error', '3D tidak tersedia di perangkat ini. Foto tetap dapat digunakan. Pilih Live 3D untuk mencoba lagi.');
+      setVisualState('error', 'Model 3D belum dapat dimuat. Foto produk ditampilkan.');
     }
     try {
       const { mountGarment } = await import('./tee-viewer.min.js');
@@ -259,7 +261,7 @@
       session = loaded;
       refreshFit();
       session.setColor(p().hex);
-      setVisualState('ready', (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°');
+      setVisualState('ready', session.compatibility ? 'Mode kompatibilitas 3D' : '');
       updateCameraState();
       $('config-stage').querySelector('canvas')?.addEventListener('pointerdown', () => {
         state.view = '';
@@ -267,13 +269,10 @@
       },{signal:active.signal});
     } catch { fallback(); }
   }
-  function photoMode() {
-
-    state.mode = 'photo';
+  function suspendStudio() {
     trimAssets();
-
     stop();
-    setVisualState('photo', 'Mode foto katalog. Pilih Live 3D untuk kembali.');
+    setVisualState('idle', '');
   }
 
   function chooseProduct(id, { keepSize = true, load = true } = {}) {
@@ -286,10 +285,10 @@
     state.id = id;
     if (!keepSize || !p().sizes.includes(state.size)) state.size = null;
     renderConfiguration();
-    if (load && state.mode !== 'photo') {
+    if (load && studioVisible) {
       if (session && !changedModel) {
         session.setColor(p().hex);
-        $('config-status').textContent = (session.compatibility ? 'Mode kompatibilitas 3D' : 'Model siap') + ' · ' + p().color + ' · 360°';
+        $('config-status').textContent = session.compatibility ? 'Mode kompatibilitas 3D' : '';
       } else if (changedModel || !request) load3D(state.mode);
     }
   }
@@ -338,7 +337,11 @@
       return;
     }
     if (d.studioMode) {
-      if (d.studioMode === 'photo') photoMode(); else load3D(d.studioMode);
+      load3D(d.studioMode);
+      return;
+    }
+    if (button.id === 'config-retry') {
+      load3D(state.mode);
       return;
     }
     if (d.studioView && session) {
@@ -386,7 +389,7 @@
     history.replaceState(null,'','#studio');
     if (session && mode===state.mode) {
       session.setColor(p().hex);
-      setVisualState('ready','Model siap · '+p().color+' · 360°');
+      setVisualState('ready', session.compatibility ? 'Mode kompatibilitas 3D' : '');
     }
     load3D(mode);
   }
@@ -439,15 +442,25 @@
     }
   });
   renderConfiguration();
-  $('studio-quality').innerHTML=qualityMarkup();
-  syncQualityControls();
   window.addEventListener('arkavan:quality',()=>{
     if (!request) return;
     stop();load3D(state.mode);
   });
-  // Keep the configurator state while releasing a preview outside the whole
-  // studio. The controls below the viewport still belong to the studio on mobile.
+  function resumeStudioIfVisible() {
+    if (studioVisible && !request && !productDialog.open && !panel.open && !fitDialog.open && $('config-visual').dataset.state === 'idle') {
+      load3D(state.mode);
+    }
+  }
+  productDialog.addEventListener('close', () => { if (!productDialog.open) resumeStudioIfVisible(); });
+  panel.addEventListener('close', () => { if (!panel.open) resumeStudioIfVisible(); });
+  // Keep the configurator state while initializing Live 3D only when Studio
+  // becomes visible, and releasing WebGL resources when leaving Studio.
   new IntersectionObserver(([entry])=>{
-    if (!entry.isIntersecting && releasePreview===photoMode) leavePreview();
-  }).observe(root);
+    studioVisible = entry.isIntersecting;
+    if (entry.isIntersecting) {
+      resumeStudioIfVisible();
+    } else if (releasePreview===suspendStudio) {
+      leavePreview();
+    }
+  },{threshold:0.01}).observe(root);
 })();

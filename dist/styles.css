@@ -914,3 +914,204 @@ dialog{border:0;padding:0;background:var(--paper);color:var(--ink);max-width:100
     min-height: 44px;
   }
 }
+
+/* V5.9.2 Minimalist 3D Studio — Live 3D default, no graphics clutter */
+.config-visual {
+  background: #f2f2ec;
+  padding: 20px 24px 18px;
+}
+.config-grid-bg { display: none; }
+.config-visual-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+.model-caption {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: #464940;
+}
+.config-mode {
+  flex-shrink: 0;
+  border-bottom: 1px solid #d5d7ce;
+  gap: 18px;
+}
+.config-mode button {
+  min-height: 36px;
+  padding: 6px 2px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #63675d;
+}
+.config-mode button[aria-pressed="true"] {
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.config-canvas-wrap {
+  flex: 1;
+  min-height: clamp(380px, 60vh, 660px);
+  margin: 8px -24px 0;
+  position: relative;
+}
+.config-canvas-wrap img {
+  transition: opacity .22s ease;
+}
+.config-visual[data-state="loading"] #config-photo { opacity: .45; }
+.config-visual[data-state="idle"] #config-photo,
+.config-visual[data-state="error"] #config-photo { opacity: 1; }
+.config-visual[data-state="ready"] #config-photo { visibility: hidden; }
+.config-loader {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #44473e;
+}
+.config-visual[data-state="loading"] .config-loader { display: flex; }
+.config-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(24, 26, 23, .16);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: arkavan-spin .75s linear infinite;
+}
+@keyframes arkavan-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .config-spinner { animation: none; border-color: var(--ink); opacity: .5; }
+}
+.config-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 20px;
+  margin: 6px 0 4px;
+}
+.config-status-bar:has(.config-status:empty):has(.config-retry[hidden]) {
+  min-height: 0;
+  margin: 4px 0 0;
+}
+.config-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #55594f;
+  text-align: center;
+}
+.config-status:empty { display: none; }
+.config-retry {
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+.config-visual-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 8px;
+}
+.config-views {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 2px;
+}
+.config-views button {
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  color: #5e6258;
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+.config-views button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: transparent;
+  color: var(--ink);
+}
+.config-views button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.config-views button:disabled { color: #8c9085; opacity: .65; }
+.config-cameras {
+  border: 0;
+  border-left: 1px solid #d5d7ce;
+  background: transparent;
+  padding: 0 0 0 12px;
+  gap: 4px;
+}
+.config-cameras button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #464940;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+}
+.config-cameras button:hover:not(:disabled) {
+  background: #e5e6de;
+  color: var(--ink);
+}
+.config-cameras button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ink);
+  border-color: transparent;
+}
+.config-hint {
+  font-size: 11px;
+  color: #6b6f64;
+  text-align: center;
+  margin: 10px 0 0;
+  letter-spacing: .01em;
+}
+@media (min-width: 1021px) {
+  .config-visual { min-height: clamp(580px, 76vh, 760px); }
+}
+@media (max-width: 900px) {
+  .config-shell { grid-template-columns: 1fr; }
+  .config-visual { position: static; min-height: 520px; }
+  .config-canvas-wrap { min-height: clamp(360px, 50vh, 520px); }
+}
+@media (max-width: 760px) {
+  .config-visual { padding: 14px 14px 14px; min-height: 460px; }
+  .config-visual-header { flex-wrap: nowrap; gap: 8px; }
+  .model-caption { font-size: 10.5px; letter-spacing: .06em; }
+  .config-mode { gap: 14px; }
+  .config-mode button { font-size: 12.5px; min-height: 38px; padding: 6px 2px; }
+  .config-canvas-wrap { min-height: clamp(330px, 49svh, 460px); margin: 8px -14px 0; }
+  .config-cameras { border-left: 0; padding-left: 0; }
+  .config-visual-footer { gap: 6px 12px; }
+  .config-views button { min-height: 38px; padding: 6px 9px; font-size: 12px; }
+  .config-cameras button { min-width: 40px; min-height: 40px; }
+}
+@media (max-width: 420px) {
+  .config-visual-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .config-mode { width: 100%; justify-content: flex-start; gap: 20px; }
+}
+@media (pointer: coarse) {
+  .config-mode button, .config-views button, .config-cameras button, .config-retry {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

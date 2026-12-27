@@ -102,14 +102,10 @@ function productInfo(p) {
 // Photo, calculator and commerce do not import the viewer bundle.
 let releasePreview=null;
 const qualityModes=['auto','eco','high'];
-let qualityMode=read('arkavan-quality',read('arkavan-eco',false) ? 'eco' : 'auto');
-if (!qualityModes.includes(qualityMode)) qualityMode='auto';
-function qualityMarkup() {
-  return '<div class="viewer-quality" role="group" aria-label="Kualitas rendering">'+
-    [['auto','Auto'],['eco','Eco'],['high','High Quality']].map(([id,label])=>
-      '<button type="button" data-quality="'+id+'"'+(id==='eco'?' data-eco':'')+
-      ' aria-pressed="'+(id===qualityMode)+'">'+label+'</button>').join('')+'</div>';
-}
+// Customer default is permanently Auto adaptive quality. Previously saved
+// manual preferences are ignored; dev/test diagnostics may override via URL.
+const devQualityParam=new URLSearchParams(location.search).get('studio-quality');
+let qualityMode=qualityModes.includes(devQualityParam)?devQualityParam:'auto';
 function trimAssets() {window.dispatchEvent(new Event('arkavan:trim-models'));}
 function leavePreview() {
   const release=releasePreview;
@@ -121,20 +117,6 @@ function claimPreview(release) {
   if (releasePreview && releasePreview!==release) leavePreview();
   releasePreview=release;
 }
-function syncQualityControls() {
-  document.querySelectorAll('[data-quality]').forEach(button=>
-    button.setAttribute('aria-pressed',String(button.dataset.quality===qualityMode)));
-}
-document.addEventListener('click',event=>{
-  const next=event.target.closest('[data-quality]')?.dataset.quality;
-  if (!qualityModes.includes(next) || next===qualityMode) return;
-  qualityMode=next;
-  save('arkavan-quality',qualityMode);
-  syncQualityControls();
-  trimAssets();
-  if (viewerRequest) {stopViewer();selectMedia('3d');}
-  window.dispatchEvent(new Event('arkavan:quality'));
-});
 window.addEventListener('pagehide',leavePreview);
 function detailPhoto() {stopViewer();setMediaState('photo');}
 
@@ -146,7 +128,6 @@ function mediaMarkup(p) {
     <div class="media-switch" role="group" aria-label="Tampilan produk">
       <button data-media="photo" aria-pressed="true">Foto</button>
       <button data-media="3d" aria-pressed="false">${svg('box')} Lihat 3D</button>
-      ${qualityMarkup()}
     </div>
     <p class="viewer-message" id="viewer-message" role="status"></p>
     <div class="studio-tools" id="studio-tools" hidden>
