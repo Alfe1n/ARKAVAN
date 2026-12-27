@@ -12,6 +12,7 @@ class Lightweight(Storefront):
         page.locator('#fit-height').fill('182')
         page.locator('[data-studio-model="bomber"]').click()
         page.locator('[data-studio-size="L"]').click()
+        page.locator('#fit-details summary').click()
         page.locator('[data-compare="XL"]').click()
         self.assertFalse(any('.glb' in u or 'tee-viewer.min' in u for u in self.requests))
         pending=[]

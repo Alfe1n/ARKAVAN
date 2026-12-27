@@ -19,10 +19,25 @@
   const currentEntry = () => groups[state.group];
   const fitEntry = () => calcId ? entryForSku(calcId) : currentEntry();
   const preference = () => $('fit-preference').value;
+  function syncFitPreferenceUI() {
+    const current = preference();
+    document.querySelectorAll('[data-fit-pref]').forEach(btn => {
+      const active = btn.dataset.fitPref === current;
+      btn.setAttribute('aria-checked', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+  }
+  function setFitPreference(value) {
+    if (!['Slim','Regular','Relaxed','Oversized'].includes(value)) return;
+    $('fit-preference').value = value;
+    syncFitPreferenceUI();
+    refreshFit();
+  }
   function previewSize() {
     return compareSize || state.size || recommendFit(currentEntry(),profile,preference()).best?.size || Object.keys(currentEntry().chart)[0];
   }
   const inputs = fields.map(key => $('fit-' + key));
+  const fieldLabels = {height:'Tinggi',weight:'Berat',chest:'Dada',waist:'Pinggang',shoulder:'Bahu',hip:'Pinggul',inseam:'Inseam',head:'Kepala'};
   const profileKey = 'arkavan-fit-v5';
   try {
     const saved = JSON.parse(sessionStorage.getItem(profileKey));
@@ -32,15 +47,34 @@
       if (['Slim','Regular','Relaxed','Oversized'].includes(saved.preference)) $('fit-preference').value = saved.preference;
     }
   } catch {}
+  syncFitPreferenceUI();
   let recommendation;
+  function refreshSizeRecommendations() {
+    const recSize = !calcId ? recommendation?.best?.size : null;
+    all('[data-studio-size]').forEach(btn => {
+      const isRec = !!recSize && btn.dataset.studioSize === recSize;
+      btn.classList.toggle('is-recommended', isRec);
+      btn.setAttribute('aria-label', isRec ? btn.dataset.studioSize + ' (rekomendasi)' : btn.dataset.studioSize);
+    });
+  }
   function refreshFit() {
+    syncFitPreferenceUI();
     const invalid = inputs.find(input => !input.validity.valid);
+    const resultBlock = $('fit-result-block');
     if (invalid) {
       recommendation = null;
+      const key = invalid.id.replace('fit-','');
+      const label = fieldLabels[key] || key;
+      resultBlock.dataset.state = 'invalid';
+      $('fit-rec-kicker').textContent = 'Periksa input';
+      $('fit-result').textContent = '—';
+      $('fit-result').classList.add('is-empty');
+      $('fit-explanation').textContent = label + ': masukkan angka ' + invalid.min + '–' + invalid.max + '.';
       $('fit-apply').disabled = true;
-      $('fit-result').textContent = 'Periksa pengukuran';
-      $('fit-explanation').textContent = invalid.parentElement.firstChild.textContent + ' · masukkan angka ' + invalid.min + '–' + invalid.max + '.';
-      for (const id of ['fit-measures','fit-confidence','fit-compare']) $(id).textContent='';
+      $('fit-apply').textContent = 'Pilih ukuran';
+      for (const id of ['fit-ease-detail','fit-alt-detail','fit-measures','fit-confidence','fit-compare']) $(id).textContent = '';
+      $('fit-details-hint').textContent = 'Ease & ukuran';
+      refreshSizeRecommendations();
       return;
     }
     profile = estimateProfile(...inputs.map(input => input.value || null));
@@ -50,19 +84,79 @@
     const {best,alternative,candidates,reason,reliability} = recommendation;
     const size = calcId ? (best?.size || candidates[0].size) : previewSize();
     const sample = candidates.find(c=>c.size===size);
-    $('fit-apply').disabled = !best;
-    $('fit-apply').textContent = best ? 'Terapkan ukuran '+best.size : 'Terapkan ukuran';
-    $('fit-result').textContent = best ? 'Rekomendasi · '+best.size : 'Tidak ada ukuran yang sesuai';
-    $('fit-explanation').textContent = reason + (best ? ' Karakter fit '+best.classification+'.' : '') + (alternative ? ' Alternatif '+alternative.size+' ('+alternative.classification+').' : '');
     const metrics = Object.keys(sample.areas);
-    $('fit-measures').textContent = 'Profil (cm) · '+metrics.filter(k=>Number.isFinite(profile[k])).map(k=>measureNames[k]+' '+Math.round(profile[k])).join(' / ') +
-      '. '+(entry.key==='cap' ? 'Rentang setelan 54–62 cm.' : 'Pakaian '+size+' (cm) · '+metrics.map(k=>measureNames[k]+' '+sample.dimensions[k]).join(' / ')+'.');
+    const isAdjusted = Object.values(profile.measured).some(Boolean);
+    const measuredHint = $('fit-measurements-details')?.querySelector('.fit-summary-hint');
+    if (measuredHint) {
+      const count = Object.values(profile.measured).filter(Boolean).length;
+      measuredHint.textContent = count ? count + ' diisi' : 'Opsional';
+    }
+    resultBlock.dataset.state = best ? 'matched' : 'none';
+    $('fit-apply').disabled = !best;
+    $('fit-apply').textContent = best ? 'Pilih ukuran ' + best.size : 'Tidak sesuai';
+    if (best) {
+      $('fit-rec-kicker').textContent = isAdjusted ? 'Rekomendasi terukur' : 'Rekomendasi';
+      $('fit-result').textContent = best.size;
+      $('fit-result').classList.remove('is-empty');
+      $('fit-result').classList.toggle('is-long', best.size.length > 3);
+      $('fit-explanation').textContent = entry.key === 'cap'
+        ? 'Adjustable · 54–62 cm'
+        : best.classification + ' fit';
+    } else {
+      $('fit-rec-kicker').textContent = 'Di luar rentang';
+      $('fit-result').textContent = '—';
+      $('fit-result').classList.add('is-empty');
+      $('fit-result').classList.remove('is-long');
+      $('fit-explanation').textContent = entry.key === 'cap'
+        ? 'Kepala di luar 54–62 cm.'
+        : 'Tidak ada ukuran yang sesuai.';
+    }
+    $('fit-details-hint').textContent = entry.key === 'cap'
+      ? '54–62 cm'
+      : 'Detail · ' + size;
+    $('fit-ease-detail').textContent = reason;
+    $('fit-alt-detail').textContent = alternative
+      ? 'Alternatif: ' + alternative.size + ' (' + alternative.classification + ', ' + Math.round(alternative.ease) + ' cm).'
+      : '';
+    $('fit-alt-detail').hidden = !alternative;
+    if (entry.key === 'cap') {
+      $('fit-measures').innerHTML = '<div class="fit-measure-grid"><span>Profil kepala</span><strong>' + Math.round(profile.head) + ' cm</strong><span>Rentang setelan</span><strong>54–62 cm</strong></div>';
+    } else {
+      const rows = metrics.filter(k => Number.isFinite(profile[k]) || sample.dimensions[k] !== undefined).map(k => {
+        const bodyVal = Number.isFinite(profile[k]) ? Math.round(profile[k]) + ' cm' : '—';
+        const garmentVal = sample.dimensions[k] !== undefined ? sample.dimensions[k] + ' cm' : '—';
+        const mark = profile.measured[k] ? ' <small>(ukur)</small>' : '';
+        return '<tr><th scope="row">' + measureNames[k] + mark + '</th><td>' + bodyVal + '</td><td>' + garmentVal + '</td></tr>';
+      }).join('');
+      $('fit-measures').innerHTML = '<table class="fit-table"><thead><tr><th>Area</th><th>Tubuh</th><th>' + size + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    }
     $('fit-confidence').textContent = reliability;
-    $('fit-compare').innerHTML = !calcId && candidates.length>1 ? '<fieldset><legend>Compare Sizes · preview '+size+'</legend>'+candidates.map(c=>'<button type="button" data-compare="'+c.size+'" aria-pressed="'+(c.size===size)+'">'+c.size+' · '+(c.eligible ? c.classification : 'Di luar target')+' ('+Math.round(c.ease)+' cm)</button>').join('')+'</fieldset>' : '';
+    $('fit-compare').innerHTML = !calcId && candidates.length>1
+      ? '<fieldset class="fit-compare-set"><legend>Bandingkan ukuran di 3D · preview ' + size + '</legend><div class="fit-compare-chips">' +
+        candidates.map(c => '<button type="button" data-compare="' + c.size + '" aria-pressed="' + (c.size===size) + '"><span>' + c.size + '</span><small>' + (c.eligible ? c.classification : 'Di luar') + ' · ' + Math.round(c.ease) + ' cm</small></button>').join('') +
+        '</div></fieldset>'
+      : '';
+    refreshSizeRecommendations();
     cancelAnimationFrame(fitFrame);
     fitFrame = requestAnimationFrame(()=>session?.updateFit?.(profile, previewSize()));
   }
   $('fit-panel').addEventListener('input', refreshFit);
+  $('fit-preference').addEventListener('change', () => { syncFitPreferenceUI(); refreshFit(); });
+  $('fit-pref-segmented').addEventListener('keydown', e => {
+    const buttons = [...$('fit-pref-segmented').querySelectorAll('[data-fit-pref]')];
+    const index = buttons.indexOf(e.target.closest('[data-fit-pref]'));
+    if (index < 0) return;
+    let next = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % buttons.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + buttons.length) % buttons.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = buttons.length - 1;
+    if (next >= 0) {
+      e.preventDefault();
+      buttons[next].focus();
+      setFitPreference(buttons[next].dataset.fitPref);
+    }
+  });
   let modelFilterKey;
   function renderModels() {
     const query=$('model-query').value.trim().toLowerCase(), category=$('model-category').value;
@@ -74,26 +168,31 @@
     modelFilterKey=filterKey;
     const matches=Object.values(groups).filter(g=>(!category || g.category===category) &&
       [g.name,...g.ids.map(id=>getProduct(id).color)].join(' ').toLowerCase().includes(query));
-    $('config-models').innerHTML = matches.map(g=>`<button type="button" class="config-model-option" data-studio-model="${g.key}" aria-pressed="${g.key===state.group}"><img loading="lazy" decoding="async" src="assets/thumbs/${g.key}.webp" alt=""><span>${g.name}<small>${Object.keys(g.chart).join(' · ')}</small></span></button>`).join('') || '<p>Tidak ada produk yang cocok.</p>';
+    const countEl = $('config-model-count');
+    if (countEl) countEl.textContent = matches.length + ' desain';
+    $('config-models').innerHTML = matches.map(g=>`<button type="button" class="config-model-option" data-studio-model="${g.key}" aria-pressed="${g.key===state.group}"><img loading="lazy" decoding="async" src="assets/thumbs/${g.key}.webp" alt=""><span>${g.name}</span></button>`).join('') || '<p class="config-models-empty">Tidak ada produk yang cocok.</p>';
   }
   $('model-query').addEventListener('input',renderModels);
   $('model-category').addEventListener('change',renderModels);
   function renderConfiguration() {
     const item = p();
     refreshFit();
+    $('config-kicker').textContent = (item.collection || 'DROP 01').toUpperCase();
     $('config-product-name').textContent = item.name;
     $('config-model-name').textContent = item.name.toUpperCase();
-    $('config-price').textContent = rupiah(item.price);
+    $('config-price').innerHTML = rupiah(item.price) + (item.old ? ' <del>' + rupiah(item.old) + '</del>' : '');
+    $('config-meta-line').textContent = item.category + ' · ' + item.material;
     $('config-color-name').textContent = item.color;
     $('config-photo').src = 'assets/' + item.img;
     $('config-photo').alt = item.name + ' — ' + item.color;
     renderModels();
     $('config-colors').innerHTML = groups[state.group].ids.map(id => {
       const v = getProduct(id);
-      return `<button type="button" class="config-color" data-studio-color="${id}" aria-pressed="${id === state.id}"><span class="swatch" style="background:${v.hex}" aria-hidden="true"></span>${v.color}</button>`;
+      return `<button type="button" class="config-color" data-studio-color="${id}" aria-pressed="${id === state.id}" aria-label="${v.color}" title="${v.color}"><span class="swatch" style="background:${v.hex}" aria-hidden="true"></span></button>`;
     }).join('');
     $('config-sizes').innerHTML = item.sizes.map(size =>
       `<button type="button" data-studio-size="${size}" aria-pressed="${size === state.size}">${size}</button>`).join('');
+    refreshSizeRecommendations();
     $('config-guide').innerHTML = 'Ukuran dalam cm (estimasi konsep).' + sizeGuide(item);
     renderQuantity();
   }
@@ -308,9 +407,11 @@
       const carried=productDialog.open && selectedProduct?.id===d.openStudio ? selectedSize : null;
       enterTryOn(d.openStudio,carried);
     } else if (button.id==='fit-close') fitDialog.close();
-    else if (button.id==='fit-reset') {
+    else if (d.fitPref) {
+      setFitPreference(d.fitPref);
+    } else if (button.id==='fit-reset') {
       inputs.forEach(input=>input.value=input.defaultValue);
-      $('fit-preference').value='Relaxed';
+      setFitPreference('Relaxed');
       compareSize=null; refreshFit();
     } else if (button.id==='fit-calculate') refreshFit();
     else if (d.compare) {

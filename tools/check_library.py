@@ -73,6 +73,8 @@ with sync_playwright() as pw:
             if key in ["polo","bomber","cargo-shorts"]:
                 capture(visual,"tryon-"+key)
             if entry["type"]!="cap":
+                if not page.locator("#fit-details").evaluate("el=>el.open"):
+                    page.locator("#fit-details summary").click()
                 page.locator('[data-compare="S"]').click()
                 small = canvas.screenshot()
                 page.locator('[data-compare="XL"]').click()

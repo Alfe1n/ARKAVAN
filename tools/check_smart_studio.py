@@ -23,6 +23,8 @@ class SmartStudio(Storefront):
                 page.locator('#fit-apply').click()
                 purchase = page.locator('#config-sizes [aria-pressed="true"]').inner_text()
                 if key != 'cap':
+                    if not page.locator('#fit-details').evaluate('el=>el.open'):
+                        page.locator('#fit-details summary').click()
                     page.locator('[data-compare="S"]').click()
                     small = canvas.screenshot()
                     page.locator('[data-compare="XL"]').click()
@@ -59,11 +61,10 @@ class SmartStudio(Storefront):
             dialog.locator('#fit-height').fill(value)
             expect(dialog.locator('#fit-apply')).to_be_disabled()
         dialog.locator('#fit-height').fill('180')
-        dialog.locator('summary').click()
+        dialog.locator('#fit-measurements-details summary').click()
         dialog.locator('#fit-waist').fill('116')
-        expect(dialog.locator('#fit-result')).to_contain_text('Tidak ada ukuran')
+        expect(dialog.locator('#fit-explanation')).to_contain_text('Tidak ada ukuran')
         dialog.locator('#fit-waist').fill('80')
-        dialog.locator('#fit-calculate').click()
         dialog.locator('#fit-apply').click()
         expect(page.locator('#product-dialog .size-btn.selected')).to_have_count(1)
         page.locator('#add-cart').click()

@@ -1,8 +1,8 @@
 # ARKAVAN — Urban Essentials
 
-## V5.9 · Rendering adaptif
+## V5.9.1 · Penyempurnaan UI minimalist
 
-**Produksi ARKAVAN Studio menjalankan V5.9** pada revisi Sites 2, dari commit aplikasi `bd41264`. [Buka situs](https://arkavan-studio-v58.steelyant4.chatgpt.site/) · [Settings pemilik](https://chatgpt.com/space?tab=suggested&artifact=sites&site_path=%2Fsites%2Fappgprj_6b0fd04f3294819195a9ba98473831e5%2Fsettings) · [Audit, deployment, dan rollback](docs/v59-performance-audit.md)
+**Sumber terbaru adalah V5.9.1** (penyempurnaan UI *Find your fit* dan panel Studio; belum diterbitkan ulang ke Sites dari sesi ini). Produksi aktif masih menjalankan **V5.9** pada revisi Sites 2 dari commit aplikasi `bd41264`. [Buka situs](https://arkavan-studio-v58.steelyant4.chatgpt.site/) · [Settings pemilik](https://chatgpt.com/space?tab=suggested&artifact=sites&site_path=%2Fsites%2Fappgprj_6b0fd04f3294819195a9ba98473831e5%2Fsettings) · [Catatan penyempurnaan V5.9.1](docs/v591-ui-refinement.md) · [Audit, deployment, dan rollback V5.9](docs/v59-performance-audit.md)
 
 Katalog menampilkan foto saat dibuka. Pilih **Live 3D** untuk memutar pakaian atau **Virtual Try-On** untuk melihatnya pada mannequin. Pilih **Auto**, **Eco**, atau **High Quality** di Studio dan detail produk. Auto menyesuaikan kualitas mengikuti frame aktif. Preferensi tersimpan di browser. Setelah keluar dari Studio, pilihan produk, ukuran, dan kalkulator tetap tersedia. Buka lagi salah satu mode 3D untuk memuat preview.
 
